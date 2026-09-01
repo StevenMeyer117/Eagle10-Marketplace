@@ -53,6 +53,11 @@ def create_app(test_config=None):
         },
     ]
     
+    # stand in for user_id
+    
+    import random
+    user_id = random.randint(0,10)
+    
     @app.route('/purchase')
     def purchase():
         
@@ -80,6 +85,7 @@ def create_app(test_config=None):
             
         return render_template(
             "payment.html",
+            user_id = user_id,
             current_textbook=current_textbook
         )
 
