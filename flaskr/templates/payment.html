@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+</head>
+<body>
+    <h1>Purchase a used textbook</h1>
+
+    <p>{{ current_textbook.name }} - <span>${{ current_textbook.cost }}</span></p>
+
+    <p>Payment information here...</p>
+    
+</body>
+</html>

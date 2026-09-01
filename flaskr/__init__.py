@@ -28,6 +28,60 @@ def create_app(test_config=None):
         return render_template(
             "index.html"
         )
+    
+    # stand in for textbooks
+    unsold_textbooks = [
+        {
+            "id": 1,
+            "name": "Cryptography Theory & Practice",
+            "cost": "90.00"
+        },
+        {
+            "id": 2,
+            "name": "Introduction to Algorithms",
+            "cost": "120.50"
+        },
+        {
+            "id": 3,
+            "name": "Operating System Concepts",
+            "cost": "105.75"
+        },
+        {
+            "id": 4,
+            "name": "Computer Networks",
+            "cost": "98.00"
+        },
+    ]
+    
+    @app.route('/purchase')
+    def purchase():
+        
+        return render_template(
+            "purchase.html",
+            unsold_textbooks = unsold_textbooks
+        )
+    
+    @app.route("/payment")
+    def payment():
+        
+        textbook_id = request.args.get('textbook-id')
+        textbook_id = int(textbook_id)
+        
+        current_textbook = None
+        
+        # can be replaced with SQL
+        for textbook in unsold_textbooks:
+            if textbook_id == textbook["id"]:
+                current_textbook = textbook
+                break
+        
+        if current_textbook == None:
+            return "Error in collecting textbook data" # an error page here?
+            
+        return render_template(
+            "payment.html",
+            current_textbook=current_textbook
+        )
 
     @app.route('/sell', methods=['POST'])
     def sell():
