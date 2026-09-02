@@ -10,14 +10,22 @@
     <h1>Purchase a used textbook</h1>
 
     <!-- Show current unsold textbooks -->
+    <h2>For Sale:</h2>
     <hr>
     {% for textbook in unsold_textbooks %}
-    <p>{{ textbook.name }} - <span>${{ textbook.cost }}</span></p>
+    <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
     <form action="/payment">
         <button type="submit">Buy this book</button>
         <input type="hidden" value="{{ textbook.id }}" name="textbook-id">
     </form>
     <hr>
+    {% endfor %}
+
+    <h2><b>Sold Out!</b></h2>
+    {% for textbook in sold_textbooks %}
+    <div class="sold-textbook-listing">
+        <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
+    </div>
     {% endfor %}
     
 </body>
