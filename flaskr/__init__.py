@@ -43,4 +43,7 @@ def create_app(test_config=None):
             sell_name=sell_name
         )
 
+    from . import db
+    db.init_app(app)
+
     return app
