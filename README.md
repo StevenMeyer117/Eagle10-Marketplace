@@ -9,3 +9,24 @@
 
 1. In the terminal, use the comman `flask --app flaskr run --debug`
 2. Go to `http://127.0.0.1:5000/` or `http://localhost:5000/`
+
+# Database Schema
+```mermaid
+erDiagram
+
+    User ||--o{ Purchase : "makes a"
+    Textbook ||--o{ Purchase : "associated with"
+
+    User {
+        integer id
+    }
+    Textbook {
+        integer id
+        string title
+        decimal cost
+    }
+    Purchase {
+        integer user_id
+        integer textbook_id
+    }
+```
