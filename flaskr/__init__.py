@@ -1,7 +1,6 @@
 import os
 
 from flask import Flask, render_template, request, session
-from flaskr.sell import get_seller_id
 from sqlite3 import Connection, Cursor
 
 
@@ -160,18 +159,44 @@ def create_app(test_config=None):
         )
 
 
-    @app.route('/sell', methods=['POST'])
+    @app.route('/sell', methods=['GET', 'POST'])
     def sell():
-        # get request
-        # sell_data = request.args.get('sell')
-        
-        # post request
-        sell_data = request.form.get('sell')
-        sell_name = get_seller_id(sell_data)
-        
-        return render_template(
-            "sell.html",
-            sell_name=sell_name
-        )
+        # Display the sell form when the user visits the page
+        if request.method == 'GET':
+            return render_template("sell.html")
+
+        # Process the form when the user submits a textbook
+        if request.method == 'POST':
+            seller_id = request.form.get('seller-id')
+            title = request.form.get('title')
+            cost = request.form.get('cost')
+
+            connection : Connection = db.get_db()
+            cursor : Cursor = connection.cursor()
+
+            # Verify that the entered seller ID belongs to an existing user
+            select_user_id_query = """
+            SELECT User.id
+            FROM User
+            WHERE User.id = ?;
+            """
+
+            cursor.execute(select_user_id_query, [seller_id])
+            current_user_id = cursor.fetchone()
+
+            if current_user_id == None:
+                return "Invalid User ID"
+
+            # Add the new textbook listing and associate it with the seller
+            insert_textbook_query = """
+            INSERT INTO Textbook (title, cost, seller_id)
+            VALUES (?, ?, ?);
+            """
+
+            cursor.execute(insert_textbook_query, [title, cost, seller_id])
+            connection.commit()
+
+            # Show a confirmation page after the listing is successfully added
+            return render_template("sell2.html")
 
     return app
