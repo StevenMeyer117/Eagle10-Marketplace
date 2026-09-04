@@ -1,7 +1,8 @@
 import os
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, session
 from flaskr.sell import get_seller_id
+from sqlite3 import Connection, Cursor
 
 
 def create_app(test_config=None):
@@ -21,6 +22,9 @@ def create_app(test_config=None):
 
     # ensure the instance folder exists
     os.makedirs(app.instance_path, exist_ok=True)
+    
+    from . import db
+    db.init_app(app)
 
     @app.route('/')
     @app.route('/index')
@@ -28,6 +32,133 @@ def create_app(test_config=None):
         return render_template(
             "index.html"
         )
+    
+    @app.route('/purchase')
+    def purchase():
+        
+        select_unsold_textbooks = """
+        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
+        FROM Textbook
+        LEFT JOIN Purchase
+        ON Purchase.textbook_id = Textbook.id
+        WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase);
+        """
+        
+        select_sold_textbooks = """
+        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
+        FROM Textbook
+        LEFT JOIN Purchase
+        ON Purchase.textbook_id = Textbook.id
+        WHERE Textbook.id IN (SELECT Purchase.textbook_id FROM Purchase);
+        """
+        
+        connection : Connection = db.get_db()
+        cursor : Cursor = connection.cursor()
+        
+        cursor.execute(select_unsold_textbooks)
+        unsold_textbooks_query_result = cursor.fetchall()
+        
+        cursor.execute(select_sold_textbooks)
+        sold_textbooks_query_result = cursor.fetchall()
+        
+        unsold_textbooks = []
+        if unsold_textbooks_query_result != None:
+            unsold_textbooks = [dict(row) for row in unsold_textbooks_query_result]
+        
+        sold_textbooks = []
+        if sold_textbooks_query_result != None:
+            sold_textbooks = [dict(row) for row in sold_textbooks_query_result]
+                        
+        return render_template(
+            "purchase.html",
+            unsold_textbooks = unsold_textbooks,
+            sold_textbooks = sold_textbooks
+        )
+    
+    @app.route("/payment")
+    def payment():
+        
+        textbook_id = request.args.get('textbook-id')
+        textbook_id = int(textbook_id)
+        session["textbook_id"] = textbook_id
+        
+        connection : Connection = db.get_db()
+        cursor : Cursor = connection.cursor()
+        
+        select_textbook_by_id = """
+        SELECT Textbook.id, Textbook.title, Textbook.cost
+        FROM Textbook
+        LEFT JOIN Purchase
+        ON Purchase.textbook_id = Textbook.id
+        WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase)
+        AND Textbook.id = ?;
+        """
+        
+        cursor.execute(select_textbook_by_id, [textbook_id])
+        current_textbook_query_results = cursor.fetchone()
+        
+        if current_textbook_query_results == None:
+            return "Error in collecting textbook data" # an error page here?
+        
+        current_textbook = dict(current_textbook_query_results)
+            
+        return render_template(
+            "payment.html",
+            user_id = 1, #TODO: replace with userid from session?
+            current_textbook=current_textbook
+        )
+    
+    @app.route('/successful-transaction', methods=['POST'])
+    def successful_transaction():
+        
+        user_id = request.form.get('user-id')
+        user_id = int(user_id)
+        
+        connection : Connection = db.get_db()
+        cursor : Cursor = connection.cursor()
+        
+        # verify user is in the system
+        select_user_id_query = """
+        SELECT User.id
+        FROM User
+        WHERE User.id = ?;
+        """
+        
+        cursor.execute(select_user_id_query, [user_id])
+        current_user_id = cursor.fetchone()
+        
+        if current_user_id == None:
+            return "Invalid User ID"
+        
+        verify_textbook_purchase_query = """
+        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
+        FROM Textbook
+        LEFT JOIN Purchase
+        ON Purchase.textbook_id = Textbook.id
+        WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase)
+        AND Textbook.id = ?;
+        """
+        
+        cursor.execute(verify_textbook_purchase_query, [session["textbook_id"]])
+        verify_textbook_result = cursor.fetchone()
+        
+        # if book is in purchase table
+        if verify_textbook_result == None:
+            return "Invalid Purchase"
+    
+        # add textbook id to purchase table
+        insert_textbook_into_purchase_table_query = """
+        INSERT INTO Purchase
+        VALUES (?, ?);
+        """
+        
+        cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
+        connection.commit()
+        
+        return render_template(
+            "successful-transaction.html"
+        )
+
 
     @app.route('/sell', methods=['POST'])
     def sell():
@@ -42,8 +173,5 @@ def create_app(test_config=None):
             "sell.html",
             sell_name=sell_name
         )
-
-    from . import db
-    db.init_app(app)
 
     return app
