@@ -24,6 +24,6 @@ VALUES ('Database System Concepts', 112.25, 2);
 INSERT INTO Textbook (title, cost, seller_id)
 VALUES ('Operating System Principles', 76.99, 3);
 
-INSERT INTO Purchase VALUES (1,3);
-INSERT INTO Purchase VALUES (1,2);
-INSERT INTO Purchase VALUES (4,4);
+INSERT INTO Purchase (user_id, textbook_id) VALUES (1,3);
+INSERT INTO Purchase (user_id, textbook_id) VALUES (1,2);
+INSERT INTO Purchase (user_id, textbook_id) VALUES (4,4);
