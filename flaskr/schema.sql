@@ -9,7 +9,8 @@ CREATE TABLE User (
 CREATE TABLE Textbook (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  cost DECIMAL(10,2)
+  cost DECIMAL(10,2),
+  seller_id INTEGER REFERENCES User(id)
 );
 
 CREATE TABLE Purchase (

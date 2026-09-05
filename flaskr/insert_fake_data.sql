@@ -3,13 +3,26 @@ INSERT INTO User VALUES (NULL);
 INSERT INTO User VALUES (NULL);
 INSERT INTO User VALUES (NULL);
 
-INSERT INTO Textbook VALUES (NULL, 'Cryptography Theory & Practice', 90.00);
-INSERT INTO Textbook VALUES (NULL, 'Introduction to Algorithms', 120.50);
-INSERT INTO Textbook VALUES (NULL, 'Operating System Concepts', 105.75);
-INSERT INTO Textbook VALUES (NULL, 'Computer Networks', 98.00);
-INSERT INTO Textbook VALUES (NULL, 'Introduction to Algorithms', 89.50);
-INSERT INTO Textbook VALUES (NULL, 'Database System Concepts', 112.25);
-INSERT INTO Textbook VALUES (NULL, 'Operating System Principles', 76.99);
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Cryptography Theory & Practice', 90.00, 1);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Introduction to Algorithms', 120.50, 2);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Operating System Concepts', 105.75, 3);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Computer Networks', 98.00, 4);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Introduction to Algorithms', 89.50, 1);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Database System Concepts', 112.25, 2);
+
+INSERT INTO Textbook (title, cost, seller_id)
+VALUES ('Operating System Principles', 76.99, 3);
 
 INSERT INTO Purchase VALUES (1,3);
 INSERT INTO Purchase VALUES (1,2);
