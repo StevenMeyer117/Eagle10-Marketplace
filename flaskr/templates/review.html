@@ -11,6 +11,8 @@
 <body>
     <h1>Review Your Listings</h1>
 
+    <a href="{{ url_for('index') }}">Back to Homepage</a>
+
     <form action="{{ url_for('review') }}" method="GET">
         <label for="user-id">User ID:</label>
         <input id="user-id" name="user-id" type="number" min="1" required>
