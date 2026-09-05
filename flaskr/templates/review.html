@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Review Listings</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+</head>
+
+<body>
+    <h1>Review Your Listings</h1>
+
+    <a href="{{ url_for('index') }}">Back to Homepage</a>
+
+    <form action="{{ url_for('review') }}" method="GET">
+        <label for="user-id">User ID:</label>
+        <input id="user-id" name="user-id" type="number" min="1" required>
+        <button type="submit">Review</button>
+    </form>
+
+    {% if error %}
+    <p>{{ error }}</p>
+
+    {% elif user_id is not none %}
+    <h2>Listings for User {{ user_id }}</h2>
+
+    {% if textbooks %}
+    <table>
+        <thead>
+            <tr>
+                <th>Book ID</th>
+                <th>Title</th>
+                <th>Price</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for textbook in textbooks %}
+            <tr>
+                <td>{{ textbook.id }}</td>
+                <td>{{ textbook.title }}</td>
+                <td>${{ textbook.cost }}</td>
+                <td>{{ textbook.status }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>This user has no listed items.</p>
+    {% endif %}
+    {% endif %}
+
+</body>
+
+</html>

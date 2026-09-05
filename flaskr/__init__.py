@@ -199,4 +199,65 @@ def create_app(test_config=None):
             # Show a confirmation page after the listing is successfully added
             return render_template("sell2.html")
 
+
+    @app.route('/review', methods=['GET'])
+    def review():
+        """Display a seller's textbook listings and their sale status."""
+        submitted_user_id = request.args.get('user-id')
+
+        user_id = None
+        error = None
+        textbooks = []
+
+        # Read the User ID submitted through the review page's GET form.
+        if submitted_user_id is not None:
+            try:
+                user_id = int(submitted_user_id)
+            except ValueError:
+                error = "User ID must be a number."
+            else:
+                connection: Connection = db.get_db()
+                cursor: Cursor = connection.cursor()
+
+                # Verify that the submitted User ID belongs to an existing user.
+                cursor.execute(
+                    "SELECT id FROM User WHERE id = ?;",
+                    [user_id]
+                )
+
+                if cursor.fetchone() is None:
+                    error = "User ID does not exist."
+                else:
+                    # Derive each listing's status from the Purchase table.
+                    select_user_textbooks = """
+                    SELECT
+                        Textbook.id,
+                        Textbook.title,
+                        Textbook.cost,
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM Purchase
+                                WHERE Purchase.textbook_id = Textbook.id
+                            )
+                            THEN 'Sold'
+                            ELSE 'For Sale'
+                        END AS status
+                    FROM Textbook
+                    WHERE Textbook.seller_id = ?
+                    ORDER BY Textbook.id;
+                    """
+
+                    cursor.execute(select_user_textbooks, [user_id])
+                    textbooks = [
+                        dict(row) for row in cursor.fetchall()
+                    ]
+
+        return render_template(
+            "review.html",
+            user_id=user_id,
+            error=error,
+            textbooks=textbooks
+        )
+
     return app
