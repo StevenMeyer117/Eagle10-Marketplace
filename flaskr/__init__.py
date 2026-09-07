@@ -208,6 +208,7 @@ def create_app(test_config=None):
         user_id = None
         error = None
         textbooks = []
+        purchases = []
 
         # Read the User ID submitted through the review page's GET form.
         if submitted_user_id is not None:
@@ -253,11 +254,30 @@ def create_app(test_config=None):
                         dict(row) for row in cursor.fetchall()
                     ]
 
+                    select_user_purchases = """
+                    SELECT
+                        Textbook.id,
+                        Textbook.title,
+                        Textbook.cost,
+                        Textbook.seller_id
+                    FROM Purchase
+                    JOIN Textbook
+                    ON Purchase.textbook_id = Textbook.id
+                    WHERE Purchase.user_id = ?
+                    ORDER BY Textbook.id;
+                    """
+
+                    cursor.execute(select_user_purchases, [user_id])
+                    purchases = [
+                        dict(row) for row in cursor.fetchall()
+                    ]
+
         return render_template(
             "review.html",
             user_id=user_id,
             error=error,
-            textbooks=textbooks
+            textbooks=textbooks,
+            purchases=purchases
         )
 
     return app

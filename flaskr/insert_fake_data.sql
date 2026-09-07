@@ -26,4 +26,4 @@ VALUES ('Operating System Principles', 76.99, 3);
 
 INSERT INTO Purchase (user_id, textbook_id) VALUES (1,3);
 INSERT INTO Purchase (user_id, textbook_id) VALUES (1,2);
-INSERT INTO Purchase (user_id, textbook_id) VALUES (4,4);
+INSERT INTO Purchase (user_id, textbook_id) VALUES (4,5);
