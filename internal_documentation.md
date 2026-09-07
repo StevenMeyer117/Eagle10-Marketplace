@@ -20,6 +20,7 @@ Following a procedure will make pull requests straightforward for both the contr
 3. For each file you have added or made changes in, describe and list the changes you have added or made.
 4. List the tests you have added and how to run them.
 5. Report the expected test results. Whether the tests should pass or fail.
+6. Please perform a cursory check to make sure no unintentional changes are being requested.
 
 ## For Reviewers
 1. Review comments and source code to gain understanding of requested changes.
