@@ -1,6 +1,6 @@
 .venv/
 .arch/
-.DS_Store/
+.DS_Store
 .env
 
 *.pyc
