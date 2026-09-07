@@ -9,7 +9,7 @@
 </head>
 
 <body>
-    <h1>Review Your Listings</h1>
+    <h1>Review Your Orders</h1>
 
     <a href="{{ url_for('index') }}">Back to Homepage</a>
 
@@ -23,8 +23,34 @@
     <p>{{ error }}</p>
 
     {% elif user_id is not none %}
-    <h2>Listings for User {{ user_id }}</h2>
+    <h2>Purchases for User {{ user_id }}</h2>
+    {% if purchases %}
+    <table>
+        <thead>
+            <tr>
+                <th>Book ID</th>
+                <th>Title</th>
+                <th>Price</th>
+                <th>Seller ID</th>
+            </tr>
+        </thead>
 
+        <tbody>
+            {% for purchase in purchases %}
+            <tr>
+                <td>{{ purchase.id }}</td>
+                <td>{{ purchase.title }}</td>
+                <td>${{ purchase.cost }}</td>
+                <td>{{ purchase.seller_id }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>This user has no purchases.</p>
+    {% endif %}
+
+    <h2>Listings for User {{ user_id }}</h2>
     {% if textbooks %}
     <table>
         <thead>
