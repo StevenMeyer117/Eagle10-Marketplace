@@ -10,6 +10,7 @@ on:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
+  # This workflow contains a single job called "greet"
   calculate-code-coverage:
     runs-on: ubuntu-latest
     steps:
@@ -17,3 +18,48 @@ jobs:
     # checkout the current code
     - name: Checkout code
       uses: actions/checkout@v4
+
+    # Install dependencies
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r "requirements.txt"
+
+    # Run code coverage
+    - name: Calculate code coverage
+      run: pytest --cov=flaskr --cov-report json:cov.json --cov-report markdown:$GITHUB_STEP_SUMMARY --cov-report markdown:cov.md tests/
+
+    # Extract JSON results
+
+    # Upload to metrics branch
+
+    # Upload artifacts
+    - name: Upload JSON Report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report-json
+        path: cov.json
+
+    # Extract MD
+    - name: Extract MD Output
+      uses: markpatterson27/markdown-to-output@v1
+      id: markdown_output
+      with:
+        filepath: cov.md
+      
+    # Comment on PR
+    - name: Comment on PR
+      if: ${{ github.event_name == 'pull_request' }}
+      continue-on-error: true
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const summary = '${{ steps.markdown_output.outputs.body}}';
+      
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          });
