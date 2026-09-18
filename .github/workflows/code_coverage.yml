@@ -32,10 +32,10 @@ jobs:
         .venv/bin/pip install --upgrade pip
         .venv/bin/pip install -r "requirements.txt"
 
-    # Deactivate and reactivate venv
-    - name: Deactivate and Reactivate venv
+    # Reactivate venv
+    - name: Reactivate venv
       run: |
-        deactivate && source .venv
+        source .venv
 
     # Run code coverage
     - name: Calculate code coverage
