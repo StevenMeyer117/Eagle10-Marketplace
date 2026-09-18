@@ -23,7 +23,7 @@ jobs:
     - name: Create venv
       run: |
         python3 -m venv .venv
-        [ -d dir ] && echo exists!
+        [ -d .venv ] && echo exists!
         source .venv/bin/activate
 
     # Install dependencies
