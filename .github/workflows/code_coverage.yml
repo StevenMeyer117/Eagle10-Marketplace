@@ -32,6 +32,11 @@ jobs:
         .venv/bin/pip install --upgrade pip
         .venv/bin/pip install -r "requirements.txt"
 
+    # Deactivate and reactivate venv
+    - name: Deactivate and Reactivate venv
+      run: |
+        deactivate && source .venv
+
     # Run code coverage
     - name: Calculate code coverage
       run: pytest --cov=flaskr --cov-report json:cov.json --cov-report markdown:$GITHUB_STEP_SUMMARY --cov-report markdown:cov.md tests/
