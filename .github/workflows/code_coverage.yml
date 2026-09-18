@@ -19,6 +19,12 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    # Create a virtual environment
+    - name: Create venv
+      run: |
+        python3 -m venv .venv
+        source .venv/bin/activate
+
     # Install dependencies
     - name: Install Python dependencies
       run: |
@@ -43,6 +49,7 @@ jobs:
 
     # Extract MD
     - name: Extract MD Output
+      if: always()
       uses: markpatterson27/markdown-to-output@v1
       id: markdown_output
       with:
