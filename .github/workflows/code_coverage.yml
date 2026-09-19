@@ -82,17 +82,17 @@ jobs:
     #commit to metrics branch
 
     # Comment on PR
-    # - name: Comment on PR
-    #   if: ${{ github.event_name == 'pull_request' }}
-    #   continue-on-error: true
-    #   uses: actions/github-script@v7
-    #   with:
-    #     script: |
-    #       const summary = '${{ steps.markdown_output.outputs.body }}';
+    - name: Comment on PR
+      if: ${{ github.event_name == 'pull_request' }}
+      continue-on-error: true
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const summary = 'Code Coverage %: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}';
       
-    #       github.rest.issues.createComment({
-    #         issue_number: context.issue.number,
-    #         owner: context.repo.owner,
-    #         repo: context.repo.repo,
-    #         body: summary
-    #       });
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          });
