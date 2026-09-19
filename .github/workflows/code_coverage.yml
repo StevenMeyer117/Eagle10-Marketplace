@@ -13,6 +13,8 @@ jobs:
   # This workflow contains a single job called "greet"
   calculate-code-coverage:
     runs-on: self-hosted
+    env:
+      CODE_COVERAGE: "-1"
     steps:
     
     # checkout the current code
@@ -37,6 +39,10 @@ jobs:
       run: .venv/bin/pytest --cov=flaskr --cov-report json:cov.json --cov-report markdown:$GITHUB_STEP_SUMMARY --cov-report markdown:cov.md tests/
 
     # Extract JSON results
+    - name: Extract Code Coverage Percentage
+      run: |
+        python3 ./helper-scripts/extract_json_results.py cov.json code_coverage > ${{ env.CODE_COVERAGE }}
+        echo ${{ env.CODE_COVERAGE }}
 
     # Upload to metrics branch
 
