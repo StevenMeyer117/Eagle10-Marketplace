@@ -80,6 +80,11 @@ jobs:
         path: ./metrics/metrics.json
     
     #commit to metrics branch
+    - name: Commit and Push to Metrics Branch
+      if: always()
+      uses: actions-js/push@master
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
 
     # Comment on PR
     - name: Comment on PR
