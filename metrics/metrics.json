@@ -1,0 +1,40 @@
+{
+	"Requirements": {
+		"Requirements-Completeness-Ratio": [
+
+		],
+		"Requirements-Smell-Incidence": [
+
+		],
+		"Forward-Requirements-Traceability-Coverage": [
+
+		]
+	},
+	"Design": {
+
+	},
+	"Implementation": {
+		"McCabe-Cyclomatic-Complexity": [
+
+		],
+		"Median-Application-Response-Time": [
+
+		],
+		"Robustness-Failure-Rate": [
+
+		]
+	},
+	"Testing": {
+		"Code-Coverage": [
+
+		]
+	},
+	"Process-Delivery": {
+		"Rework-Rate": [
+
+		],
+		"Test-Pass-Rate": [
+
+		]
+	}
+}
