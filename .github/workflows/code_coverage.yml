@@ -74,13 +74,6 @@ jobs:
         name: current-metrics-json
         path: ./metrics/metrics.json
     
-    #commit to metrics branch
-    # - name: Commit and Push to Metrics Branch
-    #   uses: actions-js/push@master
-    #   with:
-    #     github_token: ${{ secrets.GITHUB_TOKEN }}
-    #     branch: metrics
-    
     - name: Commit and push changes
       run: |
         git config user.name "github-actions[bot]"
