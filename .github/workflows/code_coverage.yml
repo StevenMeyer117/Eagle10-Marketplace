@@ -46,24 +46,14 @@ jobs:
         code_cov=$(python3 ./helper-scripts/extract_json_results.py cov.json code_coverage)
         echo "code_cov=$code_cov" >> "$GITHUB_OUTPUT"
 
-    # Upload to metrics branch
-    - name: Checkout Metrics Branch
-      if: always()
-      run: |
-        echo ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
-
     # Checkout metrics branch
-    - name: Checkout code
+    - name: Checkout metrics branch
       if: always()
       uses: actions/checkout@v4
       with:
         ref: metrics
 
-    # Rebase metrics branch
-    - name: Rebase metrics branch
-      if: always()
-      run: |
-        echo ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
+    #${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
 
     # append output as a record
 
