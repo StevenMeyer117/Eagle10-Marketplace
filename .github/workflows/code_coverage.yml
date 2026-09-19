@@ -13,6 +13,8 @@ jobs:
   # This workflow contains a single job called "greet"
   calculate-code-coverage:
     runs-on: self-hosted
+    #outputs:
+    #  code_coverage_percentage: ${{ steps.extract-code-coverage-percentage.outputs.test }}
     steps:
     
     # checkout the current code
@@ -38,15 +40,17 @@ jobs:
 
     # Extract JSON results
     - name: Extract Code Coverage Percentage
+      id: extract-code-coverage-percentage
       if: always()
       run: |
-        output=$(python3 ./helper-scripts/extract_json_results.py cov.json code_coverage)
+        code_cov=$(python3 ./helper-scripts/extract_json_results.py cov.json code_coverage)
+        echo "code_cov=$code_cov" >> "$GITHUB_OUTPUT"
 
     # Upload to metrics branch
     - name: Checkout Metrics Branch
       if: always()
       run: |
-        echo $output
+        echo ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
 
     # Upload artifacts
     - name: Upload JSON Report
