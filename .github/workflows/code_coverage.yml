@@ -80,12 +80,22 @@ jobs:
         path: ./metrics/metrics.json
     
     #commit to metrics branch
-    - name: Commit and Push to Metrics Branch
-      if: always()
-      uses: actions-js/push@master
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        branch: metrics
+    # - name: Commit and Push to Metrics Branch
+    #   if: always()
+    #   uses: actions-js/push@master
+    #   with:
+    #     github_token: ${{ secrets.GITHUB_TOKEN }}
+    #     branch: metrics
+    
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add .
+        git commit -m "Updated metrics json file" || echo "No changes to commit"
+        git push
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     # Comment on PR
     - name: Comment on PR
