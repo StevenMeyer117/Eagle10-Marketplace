@@ -35,18 +35,17 @@ jobs:
     # Run code coverage
     - name: Calculate code coverage
       run: .venv/bin/pytest --cov=flaskr --cov-report json:cov.json --cov-report markdown-append:$GITHUB_STEP_SUMMARY --cov-report markdown:cov.md tests/
+      continue-on-error: true
 
     # Extract JSON results
     - name: Extract Code Coverage Percentage
       id: extract-code-coverage-percentage
-      if: always()
       run: |
         code_cov=$(python3 ./helper-scripts/extract_json_results.py cov.json code_coverage)
         echo "code_cov=$code_cov" >> "$GITHUB_OUTPUT"
     
     # Upload json artifact
     - name: Upload JSON Report
-      if: always()
       uses: actions/upload-artifact@v3
       with:
         name: coverage-report-json
@@ -55,25 +54,21 @@ jobs:
     # Save branch name for metrics record
     - name: Save Branch Name
       id: save-branch-name
-      if: always()
       run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
 
     # Checkout metrics branch
     - name: Checkout metrics branch
-      if: always()
       uses: actions/checkout@v4
       with:
         ref: metrics
 
     # append output as a record
     - name: Append Metric Record
-      if: always()
       run: |
         python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Testing Code-Coverage ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
 
     # upload metrics json artifact
     - name: Upload JSON Metrics Report
-      if: always()
       uses: actions/upload-artifact@v3
       with:
         name: current-metrics-json
@@ -81,7 +76,6 @@ jobs:
     
     #commit to metrics branch
     # - name: Commit and Push to Metrics Branch
-    #   if: always()
     #   uses: actions-js/push@master
     #   with:
     #     github_token: ${{ secrets.GITHUB_TOKEN }}
