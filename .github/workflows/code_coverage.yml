@@ -52,6 +52,23 @@ jobs:
       run: |
         echo ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
 
+    # Checkout metrics branch
+    - name: Checkout code
+      if: always()
+      uses: actions/checkout@v4
+      with:
+        ref: "/metrics"
+
+    # Rebase metrics branch
+    - name: Rebase metrics branch
+      if: always()
+      run: |
+        echo ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
+
+    # append output as a record
+
+    # commit to metrics branch
+
     # Upload artifacts
     - name: Upload JSON Report
       if: always()
