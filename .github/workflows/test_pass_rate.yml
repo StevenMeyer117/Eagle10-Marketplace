@@ -64,7 +64,7 @@ jobs:
     # append output as a record
     - name: Append Metric Record
       run: |
-        python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Deployment Test-Pass-Rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
+        python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Deployment test_pass_rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
 
     # upload metrics json artifact
     - name: Upload JSON Metrics Report
@@ -73,15 +73,15 @@ jobs:
         name: current-metrics-json
         path: ./metrics/metrics.json
     
-    # - name: Commit and push changes
-    #   run: |
-    #     git config user.name "github-actions[bot]"
-    #     git config user.email "github-actions[bot]@users.noreply.github.com"
-    #     git add .
-    #     git commit -m "Updated metrics json file" || echo "No changes to commit"
-    #     git push
-    #   env:
-    #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add .
+        git commit -m "Updated metrics json file" || echo "No changes to commit"
+        git push
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     # Comment on PR
     - name: Comment on PR
