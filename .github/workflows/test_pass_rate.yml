@@ -64,7 +64,7 @@ jobs:
     # append output as a record
     - name: Append Metric Record
       run: |
-        python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Delivery test_pass_rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
+        python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Delivery Test-Pass-Rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
 
     # upload metrics json artifact
     - name: Upload JSON Metrics Report
