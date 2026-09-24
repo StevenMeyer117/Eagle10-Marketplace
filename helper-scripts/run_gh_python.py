@@ -27,7 +27,7 @@ for pr in pulls:
    
    commits = pr.get_commits()
    for commit in commits:
-      print(f"Commit author: {commit.commit.author.date}")
+      print(f"Commit: {commit.sha}, {commit.commit.author.date}")
    
    print()
    
