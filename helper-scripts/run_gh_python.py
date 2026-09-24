@@ -12,7 +12,14 @@ g = Github(auth=auth)
 g = Github(base_url="https://iu.github.iu/api/v3", auth=auth)
 
 # enumerate pull requests
-repo = g.get_repo("Eagle-10/565-Marketplace-Eagle10")
+org = g.get_organization("Eagle-10")
+
+print(org)
+
+repo = org.get_repo("565-Marketplace-Eagle10")
+
+print(repo)
+
 pulls = repo.get_pulls(state='closed', sort='created', base='master')
 for pr in pulls:
    print(pr.number)
