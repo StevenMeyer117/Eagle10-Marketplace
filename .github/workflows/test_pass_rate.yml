@@ -40,7 +40,7 @@ jobs:
     - name: Extract Test Pass Rate
       id: extract-test-pass-rate
       run: |
-        test_pass_rate=$(python3 ./helper-scripts/extract_json_results.py report.json test_pass_rate)
+        test_pass_rate=$(.venv/bin/python ./helper-scripts/extract_json_results.py report.json test_pass_rate)
         echo "test_pass_rate=$test_pass_rate" >> "$GITHUB_OUTPUT"
     
     # Upload json artifact
@@ -64,7 +64,7 @@ jobs:
     # append output as a record
     - name: Append Metric Record
       run: |
-        python3 ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Delivery Test-Pass-Rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
+        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Delivery Test-Pass-Rate ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
 
     # upload metrics json artifact
     - name: Upload JSON Metrics Report

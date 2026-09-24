@@ -31,11 +31,48 @@ jobs:
         .venv/bin/pip list
     
     # Run rework script over total project
-    - name: Run Rework Rate Python Script
+    - name: Run Rework Rate Python Script on Total Project
       run: |
-        .venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }} "2025-07-21 10:30:45"
+        total_rework_rate=$(.venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }} "2025-07-21 10:30:45")
+        echo "Total Rework Rate: $total_rework_rate" >> $GITHUB_STEP_SUMMARY
 
     # Run rework script over PRs since Monday
     - name: Run Rework Rate Python Script
+      id: rework-rate-script
       run: |
-        .venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }}
+        rework_rate=$(.venv/bin/python helper-scripts/calculate_rework_rate.py ${{ secrets.GITHUB_TOKEN }})
+        echo "rework_rate=$rework_rate" >> "$GITHUB_OUTPUT"
+        echo "Rework Rate: $rework_rate" >> $GITHUB_STEP_SUMMARY
+    
+    # Save branch name for metrics record
+    - name: Save Branch Name
+      id: save-branch-name
+      run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
+
+    # Checkout metrics branch
+    - name: Checkout metrics branch
+      uses: actions/checkout@v4
+      with:
+        ref: metrics
+
+    # append output as a record
+    - name: Append Metric Record
+      run: |
+        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Process-Delivery Rework-Rate ${{ steps.rework-rate-script.outputs.rework_rate }}
+
+    # upload metrics json artifact
+    - name: Upload JSON Metrics Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: current-metrics-json
+        path: ./metrics/metrics.json
+    
+    # - name: Commit and push changes
+    #   run: |
+    #     git config user.name "github-actions[bot]"
+    #     git config user.email "github-actions[bot]@users.noreply.github.com"
+    #     git add .
+    #     git commit -m "Updated metrics json file" || echo "No changes to commit"
+    #     git push
+    #   env:
+    #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
