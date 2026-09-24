@@ -9,7 +9,7 @@ auth = Auth.Token(token)
 g = Github(auth=auth)
 
 # Github Enterprise with custom hostname
-g = Github(base_url="https://iu.github.com/api/v3", auth=auth)
+g = Github(base_url="https://github.iu.com/api/v3", auth=auth)
 
 # enumerate pull requests
 org = g.get_organization("Eagle-10")
