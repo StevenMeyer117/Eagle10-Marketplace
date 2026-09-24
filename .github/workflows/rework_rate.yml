@@ -33,7 +33,7 @@ jobs:
     # Run rework script over total project
     - name: Run Rework Rate Python Script
       run: |
-        .venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }} "2029-01-01 00:00:00"
+        .venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }} "2025-07-21 10:30:45"
 
     # Run rework script over PRs since Monday
     - name: Run Rework Rate Python Script
