@@ -33,4 +33,4 @@ jobs:
     # Run rework script
     - name: Run Rework Rate Python Script
       run: |
-        python3 helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }}
+        .venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }}
