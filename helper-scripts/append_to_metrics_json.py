@@ -8,7 +8,10 @@ if len(sys.argv) < 5:
 branch_name = sys.argv[1]
 metric_category = sys.argv[2]
 metric_name = sys.argv[3]
-metric_value = sys.argv[4]
+metric_value = sys.argv[4:]
+
+if len(metric_value) == 1:
+    metric_value = metric_value[0]
 
 new_record = {
     "date_time": datetime.now(timezone.utc).isoformat(),
