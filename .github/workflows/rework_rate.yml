@@ -28,6 +28,7 @@ jobs:
       run: |
         .venv/bin/pip install --upgrade pip
         .venv/bin/pip install -r "requirements.txt"
+        .venv/bin/pip list
     
     # Run rework script
     - name: Run Rework Rate Python Script
