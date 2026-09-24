@@ -25,6 +25,8 @@ print(pulls.totalCount)
 for pr in pulls:
    print(f"PR: {pr.number}, {pr.created_at}")
    
+   # for each commit, check against the pr date
+   
    commits = pr.get_commits()
    for commit in commits:
       print(f"Commit: {commit.sha}, {commit.commit.author.date}")
