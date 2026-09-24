@@ -14,10 +14,13 @@ g = Github(base_url="https://github.iu.edu/api/v3", auth=auth)
 # enumerate pull requests
 repo = g.get_repo("Eagle-10/565-Marketplace-Eagle10")
 pulls = repo.get_pulls(state='closed', sort='created', base='master')
+print(len(pulls))
 for pr in pulls:
    print(pr.number)
    print(pr.get_commits())
    print(pr.is_merged())
+
+print("TEST")
 
 # To close connections after use
 g.close()
