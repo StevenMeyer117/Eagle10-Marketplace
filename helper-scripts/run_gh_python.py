@@ -23,13 +23,15 @@ print(repo)
 pulls = repo.get_pulls(state="closed")
 print(pulls.totalCount)
 for pr in pulls:
+   print("---")
    print(pr.number)
-   commits = pr.get_commits()
-   print(commits.totalCount)
-   for commit in commits:
-      print(commit.get_statuses())
+   print(pr.created_at)
    
-   print(pr.is_merged())
-
+   commits = pr.get_commits()
+   for commit in commits:
+      print("---")
+      print(commit.commit.timestamp)
+      print(commit.commit.author.date)
+   
 # To close connections after use
 g.close()
