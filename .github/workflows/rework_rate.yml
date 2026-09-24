@@ -33,7 +33,7 @@ jobs:
     # Run rework script over total project
     - name: Run Rework Rate Python Script on Total Project
       run: |
-        total_rework_rate=$(.venv/bin/python helper-scripts/run_gh_python.py ${{ secrets.GITHUB_TOKEN }} "2025-07-21 10:30:45")
+        total_rework_rate=$(.venv/bin/python helper-scripts/calculate_rework_rate.py ${{ secrets.GITHUB_TOKEN }} "2025-07-21 10:30:45")
         echo "Total Rework Rate: $total_rework_rate" >> $GITHUB_STEP_SUMMARY
 
     # Run rework script over PRs since Monday
