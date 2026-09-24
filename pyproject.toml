@@ -1,5 +1,4 @@
 [tool.pytest.ini_options]
-testpaths = ["testing"]
 pythonpath = ["./flaskr"]
 
 [tool.coverage.run]
