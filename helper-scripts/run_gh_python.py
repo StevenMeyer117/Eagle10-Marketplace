@@ -21,7 +21,7 @@ repo = org.get_repo("565-Marketplace-Eagle10")
 print(repo)
 
 pulls = repo.get_pulls(state='closed', sort='created', base='master')
-print(pulls.totalCount())
+print(pulls.totalCount)
 for pr in pulls:
    print(pr.number)
    print(pr.get_commits())
