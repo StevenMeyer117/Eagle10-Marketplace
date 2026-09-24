@@ -24,7 +24,11 @@ pulls = repo.get_pulls(state="closed")
 print(pulls.totalCount)
 for pr in pulls:
    print(pr.number)
-   print(pr.get_commits())
+   commits = pr.get_commits()
+   print(commits.totalCount)
+   for commit in commits:
+      print(commit.get_statuses())
+   
    print(pr.is_merged())
 
 # To close connections after use
