@@ -29,5 +29,7 @@ for pr in pulls:
    for commit in commits:
       print(f"Commit author: {commit.commit.author.date}")
    
+   print()
+   
 # To close connections after use
 g.close()
