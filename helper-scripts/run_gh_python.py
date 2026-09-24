@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 token = sys.argv[1]
 date_override = None
 if len(sys.argv) >= 3:
-   date_override = sys.argv[1]
+   date_override = sys.argv[2]
    date_override = datetime.fromisoformat(date_override)
    date_override = date_override.replace(tzinfo=timezone.utc)
 
