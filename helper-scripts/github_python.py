@@ -1,0 +1,23 @@
+from github import Github
+from github import Auth
+import sys
+
+token = sys.argv[1]
+
+auth = Auth.Token(token)
+
+g = Github(auth=auth)
+
+# Github Enterprise with custom hostname
+g = Github(base_url="https://github.iu.edu/api/v3", auth=auth)
+
+# enumerate pull requests
+repo = g.get_repo("Eagle-10/565-Marketplace-Eagle10")
+pulls = repo.get_pulls(state='open', sort='created', base='master')
+for pr in pulls:
+   print(pr.number)
+   print(pr.get_commits())
+   print(pr.is_merged())
+
+# To close connections after use
+g.close()
