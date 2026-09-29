@@ -3,11 +3,12 @@ import sqlite3
 from flaskr.sell import create_listing
 
 
-def test_create_listing_with_valid_seller():
+def test_create_listing_with_valid_seller(tmp_path):
     """
     Verify that a textbook listing is created for an existing seller.
     """
-    connection = sqlite3.connect(":memory:")
+    database_path = tmp_path / "test_sell.sqlite"
+    connection = sqlite3.connect(database_path)
 
     connection.execute(
         """
@@ -29,16 +30,21 @@ def test_create_listing_with_valid_seller():
     )
 
     connection.execute("INSERT INTO User DEFAULT VALUES;")
+    connection.execute("INSERT INTO User DEFAULT VALUES;")
     connection.commit()
 
     result = create_listing(
         connection,
-        1,
+        2,
         "Introduction to Cryptography",
         50.00,
     )
 
-    textbook = connection.execute(
+    connection.close()
+
+    verification_connection = sqlite3.connect(database_path)
+
+    textbook = verification_connection.execute(
         """
         SELECT title, cost, seller_id
         FROM Textbook;
@@ -46,9 +52,9 @@ def test_create_listing_with_valid_seller():
     ).fetchone()
 
     assert result is True
-    assert textbook == ("Introduction to Cryptography", 50, 1)
+    assert textbook == ("Introduction to Cryptography", 50, 2)
 
-    connection.close()
+    verification_connection.close()
 
 
 def test_create_listing_with_invalid_seller():
