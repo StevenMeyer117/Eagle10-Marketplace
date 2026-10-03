@@ -3,6 +3,8 @@ import os
 from flask import Flask, render_template, request, session
 from sqlite3 import Connection, Cursor
 
+from .sell import create_listing
+
 
 def create_app(test_config=None):
     # create and configure the app
@@ -171,34 +173,20 @@ def create_app(test_config=None):
             title = request.form.get('title')
             cost = request.form.get('cost')
 
-            connection : Connection = db.get_db()
-            cursor : Cursor = connection.cursor()
+            connection: Connection = db.get_db()
 
-            # Verify that the entered seller ID belongs to an existing user
-            select_user_id_query = """
-            SELECT User.id
-            FROM User
-            WHERE User.id = ?;
-            """
+            listing_created = create_listing(
+                connection,
+                seller_id,
+                title,
+                cost,
+            )
 
-            cursor.execute(select_user_id_query, [seller_id])
-            current_user_id = cursor.fetchone()
-
-            if current_user_id == None:
+            if not listing_created:
                 return "Invalid User ID"
-
-            # Add the new textbook listing and associate it with the seller
-            insert_textbook_query = """
-            INSERT INTO Textbook (title, cost, seller_id)
-            VALUES (?, ?, ?);
-            """
-
-            cursor.execute(insert_textbook_query, [title, cost, seller_id])
-            connection.commit()
 
             # Show a confirmation page after the listing is successfully added
             return render_template("sell2.html")
-
 
     @app.route('/review', methods=['GET'])
     def review():
