@@ -57,57 +57,92 @@ def textbook_count(database_path):
 # ---------------------------------------------------------
 
 @pytest.mark.parametrize(
-    "description, request_path",
+    "description, request_path, expected_message",
     [
         (
             "/review rejects nonnumeric User ID",
             "/review?user-id=abc",
+            "User ID must be a number.",
         ),
         (
             "/review handles nonexistent User ID",
             "/review?user-id=9999",
+            "User ID does not exist.",
         ),
         (
             "/review handles negative User ID",
             "/review?user-id=-1",
+            "User ID does not exist.",
         ),
+    ],
+)
+def test_robustness_review_request(
+    client,
+    description,
+    request_path,
+    expected_message,
+):
+    """
+    Verify that exceptional review requests return the expected validation.
+    """
+    response = client.get(request_path)
+
+    assert response.status_code == 200, description
+    assert expected_message.encode() in response.data, description
+
+
+@pytest.mark.parametrize(
+    "description, request_path, expected_message",
+    [
         (
             "/payment rejects nonnumeric textbook ID",
             "/payment?textbook-id=abc",
+            "Invalid textbook ID",
         ),
         (
             "/payment handles missing textbook ID",
             "/payment",
-        ),
-        (
-            "/payment handles nonexistent textbook ID",
-            "/payment?textbook-id=9999",
+            "Textbook ID is required",
         ),
     ],
 )
-def test_robustness_get_request(client, description, request_path):
+def test_robustness_payment_request(
+    client,
+    description,
+    request_path,
+    expected_message,
+):
     """
-    Verify that exceptional GET requests do not cause a server failure.
+    Verify that exceptional payment requests return the expected validation.
     """
     response = client.get(request_path)
 
-    assert response.status_code < 500, description
+    assert response.status_code == 200, description
+    assert expected_message.encode() in response.data, description
+
+
+def test_payment_handles_nonexistent_textbook(client):
+    """
+    Verify that payment returns the expected error for a nonexistent textbook.
+    """
+    response = client.get("/payment?textbook-id=9999")
+
+    assert response.status_code == 200
+    assert b"Error in collecting textbook data" in response.data
 
 
 @pytest.mark.parametrize(
-    "description, user_id",
+    "description, user_id, expected_message",
     [
         (
             "/successful-transaction rejects nonnumeric User ID",
             "abc",
+            "Invalid User ID",
         ),
         (
             "/successful-transaction handles missing User ID",
             None,
-        ),
-        (
-            "/successful-transaction handles nonexistent User ID",
-            "9999",
+            "User ID is required",
         ),
     ],
 )
@@ -116,6 +151,7 @@ def test_robustness_successful_transaction(
     client,
     description,
     user_id,
+    expected_message,
 ):
     """
     Verify that exceptional transaction requests do not cause a server failure.
@@ -123,9 +159,10 @@ def test_robustness_successful_transaction(
     database_path = app.config["DATABASE"]
     _, textbook_id = populate_robustness_database(database_path)
 
-    data = {
-        "textbook-id": str(textbook_id),
-    }
+    with client.session_transaction() as session:
+        session["textbook_id"] = textbook_id
+
+    data = {}
 
     if user_id is not None:
         data["user-id"] = user_id
@@ -135,29 +172,46 @@ def test_robustness_successful_transaction(
         data=data,
     )
 
-    assert response.status_code < 500, description
+    assert response.status_code == 200, description
+    assert expected_message.encode() in response.data, description
+
+
+def test_successful_transaction_handles_nonexistent_user(app, client):
+    """
+    Verify that a transaction returns the expected error for a
+    nonexistent user.
+    """
+    database_path = app.config["DATABASE"]
+    _, textbook_id = populate_robustness_database(database_path)
+
+    with client.session_transaction() as session:
+        session["textbook_id"] = textbook_id
+
+    response = client.post(
+        "/successful-transaction",
+        data={"user-id": "9999"},
+    )
+
+    assert response.status_code == 200
+    assert b"Invalid User ID" in response.data
 
 
 @pytest.mark.parametrize(
-    "description, seller_id, title, cost",
+    "description, seller_id, title, cost, expected_message",
     [
-        (
-            "/sell rejects nonexistent seller without inserting textbook",
-            "9999",
-            "Invalid Seller Book",
-            "25.00",
-        ),
         (
             "/sell rejects nonnumeric cost without inserting textbook",
             "valid",
             "Invalid Cost Book",
             "abc",
+            "Invalid cost",
         ),
         (
             "/sell rejects missing title without inserting textbook",
             "valid",
             None,
             "25.00",
+            "Title is required",
         ),
     ],
 )
@@ -168,6 +222,7 @@ def test_robustness_sell_request(
     seller_id,
     title,
     cost,
+    expected_message,
 ):
     """
     Verify that invalid sell requests do not insert a textbook.
@@ -195,5 +250,31 @@ def test_robustness_sell_request(
 
     after_count = textbook_count(database_path)
 
-    assert response.status_code < 500, description
+    assert response.status_code == 200, description
+    assert expected_message.encode() in response.data, description
     assert after_count == before_count, description
+
+
+def test_sell_handles_nonexistent_seller(app, client):
+    """
+    Verify that sell rejects a nonexistent seller without inserting a textbook.
+    """
+    database_path = app.config["DATABASE"]
+    populate_robustness_database(database_path)
+
+    before_count = textbook_count(database_path)
+
+    response = client.post(
+        "/sell",
+        data={
+            "seller-id": "9999",
+            "title": "Invalid Seller Book",
+            "cost": "25.00"
+        },
+    )
+
+    after_count = textbook_count(database_path)
+
+    assert response.status_code == 200
+    assert b"Invalid User ID" in response.data
+    assert after_count == before_count
