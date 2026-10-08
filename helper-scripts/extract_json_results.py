@@ -32,5 +32,13 @@ elif metric_name == "test_pass_rate":
     else:
         print(passed / num_tests)
 
+elif metric_name == "median_response_time":
+    data: dict = None
+    with open(file_path, "r") as json_file:
+        data = json.load(json_file)
+
+    median_response_time = float(data["median_response_time_ms"])
+    print(f"{median_response_time:.3f}")
+
 else:
     print("invalid metric name")
