@@ -80,7 +80,15 @@ def create_app(test_config=None):
     def payment():
         
         textbook_id = request.args.get('textbook-id')
-        textbook_id = int(textbook_id)
+
+        if textbook_id is None:
+            return "Textbook ID is required"
+
+        try:
+            textbook_id = int(textbook_id)
+        except ValueError:
+            return "Invalid textbook ID"
+        
         session["textbook_id"] = textbook_id
         
         connection : Connection = db.get_db()
