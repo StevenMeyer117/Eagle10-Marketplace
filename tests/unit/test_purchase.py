@@ -6,7 +6,7 @@ import pytest
 from flask.testing import FlaskClient
 from flask import Response
 
-@pytest.mark.parametrize('url', [
+@pytest.mark.parametrize('url, expected', [
     ['/purchase', 200],
     ['/payment', 200],
     ['/successful-transaction', 405]
