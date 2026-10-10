@@ -1,9 +1,13 @@
+"""
+Handles initialization of database and subsequent connecting operations.
+"""
 import sqlite3
-import click
 from datetime import datetime
+import click
 from flask import current_app, g
 
 def get_db():
+    """ Connects to database. """
     if 'db' not in g:
         g.db = sqlite3.connect(
             current_app.config['DATABASE'],
@@ -13,18 +17,20 @@ def get_db():
 
     return g.db
 
-def close_db(e=None):
+def close_db():
+    """ Closes connection to database. """
     db = g.pop('db', None)
 
     if db is not None:
         db.close()
 
 def init_db():
+    """ Initializes database with mock data. """
     db = get_db()
 
     with current_app.open_resource('schema.sql') as f:
         db.executescript(f.read().decode('utf8'))
-    
+
     ### INSERT FAKE DATA -- REMOVE
     with current_app.open_resource('insert_fake_data.sql') as f:
         db.executescript(f.read().decode('utf8'))
@@ -40,5 +46,6 @@ sqlite3.register_converter(
 )
 
 def init_app(app):
+    """ Initialize app. """
     app.teardown_appcontext(close_db)
     app.cli.add_command(init_db_command)

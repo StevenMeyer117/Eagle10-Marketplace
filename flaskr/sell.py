@@ -1,3 +1,5 @@
+""" Handles operations for sell page. """
+
 def create_listing(connection, seller_id, title, cost):
     """
     Create a textbook listing for an existing seller.
