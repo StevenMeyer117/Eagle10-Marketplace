@@ -24,10 +24,6 @@ def init_db():
 
     with current_app.open_resource('schema.sql') as f:
         db.executescript(f.read().decode('utf8'))
-    
-    ### INSERT FAKE DATA -- REMOVE
-    with current_app.open_resource('insert_fake_data.sql') as f:
-        db.executescript(f.read().decode('utf8'))
 
 @click.command('init-db')
 def init_db_command():
