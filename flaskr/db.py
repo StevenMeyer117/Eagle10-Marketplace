@@ -1,6 +1,5 @@
-"""
-Handles initialization of database and subsequent connecting operations.
-"""
+""" Handles initialization of database and subsequent connecting operations. """
+
 import sqlite3
 from datetime import datetime
 import click

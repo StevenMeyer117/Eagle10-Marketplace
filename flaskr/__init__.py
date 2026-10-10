@@ -1,6 +1,4 @@
-"""
-Initialize the site via Flaskr.
-"""
+""" Initialize the site via Flaskr. """
 
 import os
 
@@ -72,7 +70,7 @@ def create_app(test_config=None):
             unsold_textbooks = [dict(row) for row in unsold_textbooks_query_result]
 
         sold_textbooks = []
-        if sold_textbooks_query_result != None:
+        if sold_textbooks_query_result is not None:
             sold_textbooks = [dict(row) for row in sold_textbooks_query_result]
 
         return render_template(
