@@ -1,22 +1,24 @@
 import sqlite3
-
 import pytest
-
-from flaskr import create_app
 from sqlite3 import Connection, Cursor
+from flaskr import create_app
 
 @pytest.fixture
 def connection(tmp_path):
+    """
+    Yields the database connection for test.sqlite
+    """
     database_path = tmp_path / "test.sqlite"
     connection : Connection = sqlite3.connect(database_path)
-    
     yield connection
     connection.close()
 
 @pytest.fixture
 def cursor(connection:Connection):
+    """
+    Yields the cursor for the connection for test.sqlite
+    """
     cursor : Cursor = connection.cursor()
-    
     yield cursor
     connection.rollback()
     cursor.close()
