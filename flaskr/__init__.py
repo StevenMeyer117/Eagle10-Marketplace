@@ -81,12 +81,9 @@ def create_app(test_config=None):
         
         textbook_id = request.args.get('textbook-id')
 
-        if textbook_id is None:
-            return "Textbook ID is required"
-
         try:
             textbook_id = int(textbook_id)
-        except ValueError:
+        except:
             return "Invalid textbook ID"
         
         session["textbook_id"] = textbook_id
@@ -107,7 +104,7 @@ def create_app(test_config=None):
         current_textbook_query_results = cursor.fetchone()
         
         if current_textbook_query_results == None:
-            return "Error in collecting textbook data" # an error page here?
+            return "Error in collecting textbook data"
         
         current_textbook = dict(current_textbook_query_results)
             
@@ -121,7 +118,11 @@ def create_app(test_config=None):
     def successful_transaction():
         
         user_id = request.form.get('user-id')
-        user_id = int(user_id)
+        
+        try:
+            user_id = int(user_id)
+        except:
+            return "Invalid User ID"
         
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
