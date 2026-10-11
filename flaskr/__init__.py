@@ -80,6 +80,9 @@ def create_app(test_config=None):
     def payment():
         
         textbook_id = request.args.get('textbook-id')
+        
+        if textbook_id is None:
+            return "Textbook ID is required"
 
         try:
             textbook_id = int(textbook_id)

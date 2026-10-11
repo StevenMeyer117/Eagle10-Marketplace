@@ -32,7 +32,7 @@ def test_payment_page_with_no_textbook_id(client:FlaskClient):
     The payment page should show Invalid textbook ID when no textbook id is given in the get request
     """
     response : Response = client.get('/payment')
-    assert response.data == b"Invalid textbook ID"
+    assert response.data == b"Textbook ID is required"
 
 def test_payment_page_with_valid_textbook_id(
     client:FlaskClient,
