@@ -34,7 +34,7 @@ elif metric_name == "test_pass_rate":
     else:
         pass_rate = passed / num_tests * 100
         pass_rate = round(pass_rate, 2)
-        print(passed / num_tests)
+        print(pass_rate)
 
 elif metric_name == "median_response_time":
     data: dict = None
