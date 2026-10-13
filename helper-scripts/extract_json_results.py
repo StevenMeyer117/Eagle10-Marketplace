@@ -13,7 +13,9 @@ if metric_name == "code_coverage":
     with open(file_path, "r") as json_file:
         data = json.load(json_file)
     
-    print(data["totals"]["percent_covered"])
+    percentage_covered = data["totals"]["percent_covered"]
+    percentage_covered = round(percentage_covered, 2)
+    print(percentage_covered)
 
 elif metric_name == "test_pass_rate":
     # extract JSON
@@ -30,6 +32,8 @@ elif metric_name == "test_pass_rate":
     if num_tests == 0:
         print("0.0")
     else:
+        pass_rate = passed / num_tests * 100
+        pass_rate = round(pass_rate, 2)
         print(passed / num_tests)
 
 elif metric_name == "median_response_time":
