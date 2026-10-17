@@ -44,5 +44,23 @@ elif metric_name == "median_response_time":
     median_response_time = float(data["median_response_time_ms"])
     print(f"{median_response_time:.3f}")
 
+elif metric_name == "cyclomatic_complexity":
+    data: dict = None
+    with open(file_path, "r") as json_file:
+        data = json.load(json_file)
+
+    complexities = []
+
+    for blocks in data.values():
+        for block in blocks:
+            complexities.append(block["complexity"])
+
+    if not complexities:
+        print("0.0")
+    else:
+        average_complexity = sum(complexities) / len(complexities)
+        average_complexity = round(average_complexity, 2)
+        print(average_complexity)
+
 else:
     print("invalid metric name")
