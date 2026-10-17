@@ -1,4 +1,5 @@
 import os
+import math
 
 from flask import Flask, render_template, request, session
 from sqlite3 import Connection, Cursor
@@ -119,14 +120,17 @@ def create_app(test_config=None):
     
     @app.route('/successful-transaction', methods=['POST'])
     def successful_transaction():
-        
+
         user_id = request.form.get('user-id')
-        
+
+        if user_id is None:
+            return "User ID is required"
+
         try:
             user_id = int(user_id)
-        except:
+        except (TypeError, ValueError):
             return "Invalid User ID"
-        
+
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
         
@@ -184,6 +188,17 @@ def create_app(test_config=None):
             seller_id = request.form.get('seller-id')
             title = request.form.get('title')
             cost = request.form.get('cost')
+
+            if title is None or not title.strip():
+                return "Title is required"
+
+            try:
+                cost = float(cost)
+            except (TypeError, ValueError):
+                return "Invalid cost"
+
+            if not math.isfinite(cost):
+                return "Invalid cost"
 
             connection: Connection = db.get_db()
 

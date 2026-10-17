@@ -68,7 +68,7 @@ def test_payment_page_with_invalid_textbook_id(client:FlaskClient, textbook_id):
     is_error_collected = response.data == b"Error in collecting textbook data"
     assert is_invalid_textbook_id or is_error_collected
 
-@pytest.mark.parametrize('user_id', ['1','500', 1, 45, 'Hello', None, 37.5, True])
+@pytest.mark.parametrize('user_id', ['1', '500', 1, 45, 'Hello', 37.5, True])
 def test_successful_transaction_page_handles_invalid_user_id(client:FlaskClient, user_id):
     """
     An invalid user should be shown an error page when trying to complete a transaction
@@ -78,6 +78,17 @@ def test_successful_transaction_page_handles_invalid_user_id(client:FlaskClient,
     })
 
     assert response.data == b'Invalid User ID'
+
+def test_successful_transaction_page_handles_missing_user_id(
+    client: FlaskClient
+):
+    """
+    A missing user ID should return a required field message.
+    """
+    response: Response = client.post('/successful-transaction', data={})
+
+    assert response.data == b'User ID is required'
+
 
 def test_successful_transaction_page_handles_valid_user_id(
     client:FlaskClient,
