@@ -1,4 +1,5 @@
 import os
+import math
 
 from flask import Flask, render_template, request, session
 from sqlite3 import Connection, Cursor
@@ -188,12 +189,15 @@ def create_app(test_config=None):
             title = request.form.get('title')
             cost = request.form.get('cost')
 
-            if title is None:
+            if title is None or not title.strip():
                 return "Title is required"
 
             try:
-                float(cost)
+                cost = float(cost)
             except (TypeError, ValueError):
+                return "Invalid cost"
+
+            if not math.isfinite(cost):
                 return "Invalid cost"
 
             connection: Connection = db.get_db()
