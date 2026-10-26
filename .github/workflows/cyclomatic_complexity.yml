@@ -31,8 +31,8 @@ jobs:
     # Calculate cyclomatic complexity
     - name: Calculate cyclomatic complexity
       run: |
-        .venv/bin/python -m radon cc flaskr -s -a --show-closures | tee cc-report.txt
-        .venv/bin/python -m radon cc flaskr -s -a --show-closures -j > cc-report.json
+        .venv/bin/radon cc flaskr -s -a --show-closures | tee cc-report.txt
+        .venv/bin/radon cc flaskr -s -a --show-closures -j > cc-report.json
 
     # Extract average cyclomatic complexity
     - name: Extract average cyclomatic complexity
