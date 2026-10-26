@@ -158,11 +158,25 @@ def create_app(test_config=None):
         
         cursor.execute(verify_textbook_purchase_query, [session["textbook_id"]])
         verify_textbook_result = cursor.fetchone()
+        textbook_cost = verify_textbook_result[2]
         
         # if book is in purchase table
         if verify_textbook_result == None:
             return "Invalid Purchase"
-    
+        
+        # verify user has enough credits
+        get_buyer_credit_amount_query = """
+        SELECT User.credits
+        FROM User
+        WHERE User.id = ?;
+        """
+        
+        cursor.execute(get_buyer_credit_amount_query, [user_id])
+        buyer_credit_amount = cursor.fetchone()[0]
+        
+        if buyer_credit_amount < textbook_cost:
+            return "You do not have enough credits to purchase this textbook"
+            
         # add textbook id to purchase table
         insert_textbook_into_purchase_table_query = """
         INSERT INTO Purchase
