@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import statistics
 import time
@@ -79,6 +80,9 @@ def test_response_time(app, client):
     mean_ms = statistics.mean(response_times_ms)
     minimum_ms = min(response_times_ms)
     maximum_ms = max(response_times_ms)
+
+    with open("response-time-report.json", "w") as json_file:
+        json.dump({"median_response_time_ms": median_ms}, json_file)
 
     print()
     print("Eagle10 Response-Time Measurement")

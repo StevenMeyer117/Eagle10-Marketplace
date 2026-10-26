@@ -1,6 +1,7 @@
 """ Initialize the site via Flaskr. """
 
 import os
+import math
 
 from sqlite3 import Connection, Cursor
 from flask import Flask, render_template, request, session
@@ -83,13 +84,13 @@ def create_app(test_config=None):
     def payment():
 
         textbook_id = request.args.get('textbook-id')
-
+        
         if textbook_id is None:
             return "Textbook ID is required"
 
         try:
             textbook_id = int(textbook_id)
-        except ValueError:
+        except:
             return "Invalid textbook ID"
 
         session["textbook_id"] = textbook_id
@@ -124,7 +125,14 @@ def create_app(test_config=None):
     def successful_transaction():
 
         user_id = request.form.get('user-id')
-        user_id = int(user_id)
+
+        if user_id is None:
+            return "User ID is required"
+
+        try:
+            user_id = int(user_id)
+        except (TypeError, ValueError):
+            return "Invalid User ID"
 
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
@@ -183,6 +191,17 @@ def create_app(test_config=None):
             seller_id = request.form.get('seller-id')
             title = request.form.get('title')
             cost = request.form.get('cost')
+
+            if title is None or not title.strip():
+                return "Title is required"
+
+            try:
+                cost = float(cost)
+            except (TypeError, ValueError):
+                return "Invalid cost"
+
+            if not math.isfinite(cost):
+                return "Invalid cost"
 
             connection: Connection = db.get_db()
 

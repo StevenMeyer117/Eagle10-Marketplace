@@ -1,0 +1,113 @@
+name: Median Application Response Time Metric
+
+# Controls when the action will run. Workflow runs when manually triggered using the UI
+# or API.
+on:
+  pull_request:
+    branches:
+    - main
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  calculate-median-response-time:
+    runs-on: self-hosted
+    steps:
+
+    # checkout the current code
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Create a virtual environment
+    - name: Create venv
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install dependencies
+    - name: Install Python dependencies
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
+
+    # Run performance test
+    - name: Run Performance Test
+      run: .venv/bin/pytest tests/performance/test_eagle_response_time.py
+
+    # Extract JSON results
+    - name: Extract Median Response Time
+      id: extract-median-response-time
+      run: |
+        median_response_time=$(.venv/bin/python ./helper-scripts/extract_json_results.py response-time-report.json median_response_time)
+        echo "median_response_time=$median_response_time" >> "$GITHUB_OUTPUT"
+
+    # Upload JSON Report
+    - name: Upload JSON Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: response-time-report-json
+        path: response-time-report.json
+
+    # Save branch name for metrics record
+    - name: Save Branch Name
+      id: save-branch-name
+      run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
+
+    # Checkout metrics branch
+    - name: Checkout metrics branch
+      uses: actions/checkout@v4
+      with:
+        ref: metrics
+
+    # Create a virtual environment
+    - name: Create venv
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install dependencies
+    - name: Install Python dependencies
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
+        .venv/bin/pip list
+
+    # append output as a record
+    - name: Append Metric Record
+      run: |
+        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Implementation Median-Application-Response-Time ${{ steps.extract-median-response-time.outputs.median_response_time }}
+
+    # upload metrics json artifact
+    - name: Upload JSON Metrics Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: current-metrics-json
+        path: ./metrics/metrics.json
+
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add .
+        git commit -m "Updated metrics json file" || echo "No changes to commit"
+        git push
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    # Comment on PR
+    - name: Comment on PR
+      if: ${{ github.event_name == 'pull_request' && always() }}
+      continue-on-error: true
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const summary = 'Median Application Response Time: ${{ steps.extract-median-response-time.outputs.median_response_time }} ms';
+
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          });
