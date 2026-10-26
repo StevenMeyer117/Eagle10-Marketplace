@@ -1,0 +1,117 @@
+name: Requirements Metrics (Advisory)
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, reopened, closed, deleted, transferred]
+  # Metadata only: execute trusted default-branch scripts, NEVER the PR head.
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, closed, ready_for_review]
+  # Wiki creation/edits refresh the same read-only association report.
+  gollum:
+  schedule:
+    # Monday 13:17 UTC: 09:17 EDT / 08:17 EST. GitHub scheduling may be delayed.
+    - cron: '17 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: requirements-metrics-advisory
+  cancel-in-progress: false
+
+jobs:
+  requirements-metrics:
+    name: Requirements metrics - advisory only
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 15
+    # Operational failures are visible but this workflow must remain non-blocking.
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Initialize report directory
+        run: |
+          echo "REPORT_DIRECTORY=$RUNNER_TEMP/requirements-metrics-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+
+      - name: Checkout trusted default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          # Minimize executable/data surface on the self-hosted runner.
+          sparse-checkout: |
+            helper-scripts
+            config
+          sparse-checkout-cone-mode: true
+
+      - name: Collect one read-only snapshot
+        id: collect
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_GRAPHQL_URL: ${{ github.graphql_url }}
+          METRICS_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 helper-scripts/requirements_metrics.py collect \
+            --repo "$METRICS_REPOSITORY" \
+            --output "$REPORT_DIRECTORY/snapshot.json"
+
+      - name: Check requirements template completeness
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_rcr.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/rcr.json"
+
+      - name: Check candidate requirements smells
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_rsi.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/rsi.json"
+
+      - name: Check recorded PR and Wiki deliverable coverage
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_frtc.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/frtc.json"
+
+      - name: Combine reports
+        id: report
+        if: always() && steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/requirements_metrics.py report \
+            --directory "$REPORT_DIRECTORY"
+
+      - name: Publish advisory summary
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f "$REPORT_DIRECTORY/summary.md" ]; then
+            cat "$REPORT_DIRECTORY/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::Requirements metrics unavailable; inspect collection/check logs. No zero score was inferred.'
+            echo '## Requirements metrics unavailable (advisory only)' >> "$GITHUB_STEP_SUMMARY"
+            echo 'Collection or a checker failed. Inspect logs; missing results are not zero. No merge policy is enforced.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # GHES does not support upload-artifact v4+. Use the Node 20 GHES release.
+      - name: Save timestamped evidence and weekly snapshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v3.2.2-node20
+        with:
+          name: requirements-metrics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.REPORT_DIRECTORY }}/
+          if-no-files-found: warn
+          retention-days: 90
