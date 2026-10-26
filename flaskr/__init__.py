@@ -148,7 +148,7 @@ def create_app(test_config=None):
             return "Invalid User ID"
         
         verify_textbook_purchase_query = """
-        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
+        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost, Textbook.seller_id
         FROM Textbook
         LEFT JOIN Purchase
         ON Purchase.textbook_id = Textbook.id
@@ -159,6 +159,7 @@ def create_app(test_config=None):
         cursor.execute(verify_textbook_purchase_query, [session["textbook_id"]])
         verify_textbook_result = cursor.fetchone()
         textbook_cost = verify_textbook_result[2]
+        textbook_seller_id = verify_textbook_result[3]
         
         # if book is in purchase table
         if verify_textbook_result == None:
@@ -176,12 +177,32 @@ def create_app(test_config=None):
         
         if buyer_credit_amount < textbook_cost:
             return "You do not have enough credits to purchase this textbook"
-            
+
         # add textbook id to purchase table
         insert_textbook_into_purchase_table_query = """
         INSERT INTO Purchase
         VALUES (?, ?);
         """
+        
+        # remove credits from buyers account
+        subtract_credits_from_buyer_query = """
+        UPDATE User
+        SET credits = ROUND(credits - ?, 2)
+        WHERE id = ?;
+        """
+        
+        cursor.execute(subtract_credits_from_buyer_query, [textbook_cost, user_id])
+        
+        # add credits to sellers account
+        add_credits_to_seller_query = """
+        UPDATE User
+        SET credits = ROUND(credits + ?, 2)
+        WHERE id = ?;
+        """
+                
+        cursor.execute(add_credits_to_seller_query, [textbook_cost, textbook_seller_id])
+        
+        print([ [x[0], x[1]] for x in cursor.execute("SELECT * FROM User;").fetchall()])
         
         cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
         connection.commit()
