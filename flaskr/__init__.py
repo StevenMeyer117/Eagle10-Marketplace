@@ -133,20 +133,20 @@ def create_app(test_config=None):
 
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
-        
+
         # verify user is in the system
         select_user_id_query = """
         SELECT User.id
         FROM User
         WHERE User.id = ?;
         """
-        
+
         cursor.execute(select_user_id_query, [user_id])
         current_user_id = cursor.fetchone()
-        
-        if current_user_id == None:
+
+        if current_user_id is None:
             return "Invalid User ID"
-        
+
         verify_textbook_purchase_query = """
         SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost, Textbook.seller_id
         FROM Textbook
@@ -155,28 +155,28 @@ def create_app(test_config=None):
         WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase)
         AND Textbook.id = ?;
         """
-        
+
         cursor.execute(verify_textbook_purchase_query, [session["textbook_id"]])
         verify_textbook_result = cursor.fetchone()
-        
+
         # if book is in purchase table
-        if verify_textbook_result == None:
+        if verify_textbook_result is None:
             return "Invalid Purchase"
-        
+
         # collect data about textbook
         textbook_cost = verify_textbook_result[2]
         textbook_seller_id = verify_textbook_result[3]
-        
+
         # verify user has enough credits
         get_buyer_credit_amount_query = """
         SELECT User.credits
         FROM User
         WHERE User.id = ?;
         """
-        
+
         cursor.execute(get_buyer_credit_amount_query, [user_id])
         buyer_credit_amount = cursor.fetchone()[0]
-        
+
         if buyer_credit_amount < textbook_cost:
             return "You do not have enough credits to purchase this textbook"
 
@@ -185,34 +185,31 @@ def create_app(test_config=None):
         INSERT INTO Purchase
         VALUES (?, ?);
         """
-        
+
         # remove credits from buyers account
         subtract_credits_from_buyer_query = """
         UPDATE User
         SET credits = ROUND(credits - ?, 2)
         WHERE id = ?;
         """
-        
+
         cursor.execute(subtract_credits_from_buyer_query, [textbook_cost, user_id])
-        
+
         # add credits to sellers account
         add_credits_to_seller_query = """
         UPDATE User
         SET credits = ROUND(credits + ?, 2)
         WHERE id = ?;
         """
-                
+
         cursor.execute(add_credits_to_seller_query, [textbook_cost, textbook_seller_id])
-        
-        print([ [x[0], x[1]] for x in cursor.execute("SELECT * FROM User;").fetchall()])
-        
+
         cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
         connection.commit()
-        
+
         return render_template(
             "successful-transaction.html"
         )
-
 
     @app.route('/sell', methods=['GET', 'POST'])
     def sell():
