@@ -19,6 +19,7 @@ erDiagram
 
     User {
         integer id
+        decimal credits
     }
     Textbook {
         integer id
