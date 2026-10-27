@@ -62,5 +62,19 @@ elif metric_name == "cyclomatic_complexity":
         average_complexity = round(average_complexity, 2)
         print(average_complexity)
 
+elif metric_name == "robustness_failure_rate":
+    data: dict = None
+    with open(file_path, "r") as json_file:
+        data = json.load(json_file)
+
+    summary: dict = data["report"]["summary"]
+    failed = int(summary.get("failed", 0))
+    num_tests = int(summary.get("num_tests", 0))
+
+    if num_tests == 0:
+        print("0.0")
+    else:
+        print(failed / num_tests)
+
 else:
     print("invalid metric name")
