@@ -84,13 +84,13 @@ def create_app(test_config=None):
     def payment():
 
         textbook_id = request.args.get('textbook-id')
-        
+
         if textbook_id is None:
             return "Textbook ID is required"
 
         try:
             textbook_id = int(textbook_id)
-        except:
+        except ValueError:
             return "Invalid textbook ID"
 
         session["textbook_id"] = textbook_id
@@ -117,7 +117,7 @@ def create_app(test_config=None):
 
         return render_template(
             "payment.html",
-            user_id = 1, #TODO: replace with userid from session?
+            user_id = 1,
             current_textbook=current_textbook
         )
 
