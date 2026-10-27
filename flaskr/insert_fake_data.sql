@@ -1,7 +1,7 @@
-INSERT INTO User VALUES (NULL);
-INSERT INTO User VALUES (NULL);
-INSERT INTO User VALUES (NULL);
-INSERT INTO User VALUES (NULL);
+INSERT INTO User(id) VALUES (NULL);
+INSERT INTO User(id) VALUES (NULL);
+INSERT INTO User(id) VALUES (NULL);
+INSERT INTO User(id) VALUES (NULL);
 
 INSERT INTO Textbook (title, cost, seller_id)
 VALUES ('Cryptography Theory & Practice', 90.00, 1);

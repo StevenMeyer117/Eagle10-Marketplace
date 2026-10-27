@@ -101,7 +101,7 @@ def test_successful_transaction_page_handles_valid_user_id(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     connection.commit()
 
     response : Response = client.post('/successful-transaction', data={
@@ -121,7 +121,7 @@ def test_successful_transaction_with_invalid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 100
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)\
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -143,8 +143,8 @@ def test_successful_transaction_with_valid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                     VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -173,7 +173,7 @@ def test_successful_transaction_with_bought_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     cursor.execute("INSERT INTO Purchase (user_id, textbook_id) VALUES (1,1);")
