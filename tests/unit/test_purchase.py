@@ -314,11 +314,48 @@ def test_sale_shall_be_rejected_on_insufficient_funds(
     connection:Connection,
     cursor:Cursor
     ):
-    pass
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 110, 2);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
+    credits_cost_row = cursor.fetchone()
+    starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    assert textbook_cost > starting_credits, "Sufficient funds"
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.data == b"You do not have enough credits to purchase this textbook"
 
 def test_sale_shall_be_accepted_on_sufficient_funds(
     client:FlaskClient,
     connection:Connection,
     cursor:Cursor
     ):
-    pass
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 100.00, 2);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
+    credits_cost_row = cursor.fetchone()
+    starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    assert textbook_cost <= starting_credits, "Sufficient funds"
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.data != b"You do not have enough credits to purchase this textbook"
+    assert response.data != b'Invalid User ID'
