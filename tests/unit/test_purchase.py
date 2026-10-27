@@ -101,7 +101,7 @@ def test_successful_transaction_page_handles_valid_user_id(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     connection.commit()
 
     response : Response = client.post('/successful-transaction', data={
@@ -121,7 +121,7 @@ def test_successful_transaction_with_invalid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 100
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)\
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -143,8 +143,8 @@ def test_successful_transaction_with_valid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                     VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -173,7 +173,7 @@ def test_successful_transaction_with_bought_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User VALUES (NULL);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     cursor.execute("INSERT INTO Purchase (user_id, textbook_id) VALUES (1,1);")
@@ -184,3 +184,178 @@ def test_successful_transaction_with_bought_textbook(
     })
 
     assert response.data == b"Invalid Purchase"
+
+def test_user_shall_start_with_100_credits(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+
+    cursor.execute("SELECT COUNT(*) FROM User;")
+    assert cursor.fetchone()[0] == 0
+
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT credits FROM User;")
+    assert cursor.fetchone()[0] == 100.00
+
+def test_credit_shall_be_represented_in_decimal_form(
+    client:FlaskClient,
+    cursor:Cursor
+    ):
+    
+    cursor.execute("PRAGMA table_info(User);")
+    has_credits = False
+    for row in cursor.fetchall():
+        if row[1] == "credits":
+            has_credits = True
+            assert row[2] == 'DECIMAL(10,2)'
+    
+    assert has_credits == True
+
+@pytest.mark.parametrize('cost, seller_id', [
+    [90, 1],
+    [90, 2],
+    [30, 5],
+    [0.5, 2],
+    [36.99, 2],
+    [29.88, 2],
+    [0.00000000000000000000000000000001, 4]
+])
+def test_credits_shall_be_removed_from_buyer_on_successful_sale(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor,
+    cost,
+    seller_id
+    ):
+
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', ?, ?);",
+                   [cost, seller_id])
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
+    credits_cost_row = cursor.fetchone()
+    starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    assert textbook_cost <= starting_credits, "Insufficient funds"
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.status_code == 200
+
+    cursor.execute("SELECT credits FROM User;")
+    ending_credits = cursor.fetchone()[0]
+
+    if seller_id == 1:
+        # A user buys a book from himself
+        assert ending_credits == starting_credits
+    else:
+        assert ending_credits == round(starting_credits - textbook_cost, 2)
+
+@pytest.mark.parametrize('cost, seller_id', [
+    [90, 1],
+    [90, 2],
+    [30, 5],
+    [0.5, 2],
+    [36.99, 2],
+    [29.88, 2],
+    [0.00000000000000000000000000000001, 4]
+])
+def test_credits_shall_be_added_to_seller_on_successful_sale(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor,
+    cost,
+    seller_id
+    ):
+
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', ?, ?);",
+                   [cost, seller_id])
+    for i in range(0,10):
+        cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook WHERE User.id = ? AND Textbook.id = ?;",
+                   [seller_id, 1])
+    credits_cost_row = cursor.fetchone()
+    seller_starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.status_code == 200
+
+    cursor.execute("SELECT credits FROM User WHERE User.id = ?;", [seller_id])
+    ending_credits = cursor.fetchone()[0]
+
+    buyer_id = 1
+    if buyer_id == seller_id:
+        # A user buys a book from himself
+        assert ending_credits == seller_starting_credits
+    else:
+        assert ending_credits == round(seller_starting_credits + textbook_cost, 2)
+
+def test_sale_shall_be_rejected_on_insufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 110, 2);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
+    credits_cost_row = cursor.fetchone()
+    starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    assert textbook_cost > starting_credits, "Sufficient funds"
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.data == b"You do not have enough credits to purchase this textbook"
+
+def test_sale_shall_be_accepted_on_sufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    with client.session_transaction() as session:
+        session["textbook_id"] = 1
+
+    cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 100.00, 2);")
+    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    connection.commit()
+
+    cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
+    credits_cost_row = cursor.fetchone()
+    starting_credits = credits_cost_row[0]
+    textbook_cost = credits_cost_row[1]
+
+    assert textbook_cost <= starting_credits, "Sufficient funds"
+
+    response : Response = client.post('/successful-transaction', data={
+        'user-id': '1'
+    })
+
+    assert response.data != b"You do not have enough credits to purchase this textbook"
+    assert response.data != b'Invalid User ID'
