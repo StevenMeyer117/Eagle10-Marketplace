@@ -1,0 +1,45 @@
+name: Weekly Pylint
+
+on:
+  schedule:
+    - cron: "0 12 * * 1" # Mondays at 12:00 UTC
+  workflow_dispatch:
+
+jobs:
+  pylint:
+    runs-on: self-hosted
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Pylint
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install pylint
+
+      - name: Run Pylint
+        run: |
+          .venv/bin/pylint --output-format=parseable flaskr/ > "$RUNNER_TEMP/pylint-output.txt" || true
+
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
+
+      - name: Append report
+        run: |
+          mkdir -p metrics
+          printf '# Run at %s\n' "$(TZ=America/Indiana/Indianapolis date '+%Y-%m-%d %H:%M:%S %Z')" >> metrics/pylint_report.py
+          cat "$RUNNER_TEMP/pylint-output.txt" >> metrics/pylint_report.py
+          printf '\n' >> metrics/pylint_report.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add metrics/pylint_report.py
+          git diff --cached --quiet || (git commit -m "Update weekly Pylint report" && git push origin metrics)
