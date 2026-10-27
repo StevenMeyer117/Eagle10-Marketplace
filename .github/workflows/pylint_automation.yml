@@ -1,0 +1,102 @@
+name: Run Pylint
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '**.py'
+  workflow_dispatch:
+
+jobs:
+  pylint:
+    runs-on: self-hosted
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Pylint
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pip install pylint
+
+      - name: Run Pylint
+        run: |
+          .venv/bin/pylint flaskr/ > "$RUNNER_TEMP/pylint-output.txt" || true
+          cat "$RUNNER_TEMP/pylint-output.txt" 
+
+      - name: Extract Pylint score
+        id: extract-pylint-score
+        run: |
+          pylint_score=$(grep -oP 'rated at \K-?[0-9.]+(?=/10)' "$RUNNER_TEMP/pylint-output.txt")
+
+          if [ -z "$pylint_score" ]; then
+            echo "Error: Unable to extract Pylint score."
+            exit 1
+          fi
+
+          echo "pylint_score=$pylint_score" >> "$GITHUB_OUTPUT"
+          echo "Pylint score: $pylint_score/10"
+
+      - name: Add Pylint report to job summary
+        run: |
+          echo "## Pylint Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "Score: ${{ steps.extract-pylint-score.outputs.pylint_score }}/10" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/pylint-output.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
+
+      - name: Initialize Pylint metric
+        run: |
+          python3 - <<'PY'
+          import json
+
+          path = "./metrics/metrics.json"
+
+          with open(path, "r") as metrics_file:
+              data = json.load(metrics_file)
+
+          data.setdefault("Implementation", {}).setdefault("Pylint", [])
+
+          with open(path, "w") as metrics_file:
+              json.dump(data, metrics_file)
+          PY
+
+      - name: Append Pylint score to metrics
+        run: |
+          python3 helper-scripts/append_to_metrics_json.py \
+            "${{ github.ref }}" \
+            "Implementation" \
+            "Pylint" \
+            "${{ steps.extract-pylint-score.outputs.pylint_score }}"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add metrics/metrics.json
+          git diff --cached --quiet || (git commit -m "Update Pylint metric" && git push origin metrics)
+
+      - name: Comment Pylint score on PR
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const score = '${{ steps.extract-pylint-score.outputs.pylint_score }}';
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `Pylint Score: ${score}/10`
+            });
