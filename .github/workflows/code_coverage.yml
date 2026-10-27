@@ -3,6 +3,8 @@ name: Code Coverage Metric
 # Controls when the action will run. Workflow runs when manually triggered using the UI
 # or API.
 on:
+  schedule:
+    - cron: '0 0 * * 0'
   pull_request:
     branches:
     - main

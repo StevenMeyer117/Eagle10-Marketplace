@@ -1,14 +1,18 @@
+""" Initialize the site via Flaskr. """
+
 import os
 import math
 
-from flask import Flask, render_template, request, session
 from sqlite3 import Connection, Cursor
+from flask import Flask, render_template, request, session
 
 from .sell import create_listing
+from . import db
 
 
 def create_app(test_config=None):
-    # create and configure the app
+    """ Create and configure the app """
+
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY='dev',
@@ -24,8 +28,7 @@ def create_app(test_config=None):
 
     # ensure the instance folder exists
     os.makedirs(app.instance_path, exist_ok=True)
-    
-    from . import db
+
     db.init_app(app)
 
     @app.route('/')
@@ -34,10 +37,10 @@ def create_app(test_config=None):
         return render_template(
             "index.html"
         )
-    
+
     @app.route('/purchase')
     def purchase():
-        
+
         select_unsold_textbooks = """
         SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
         FROM Textbook
@@ -45,7 +48,7 @@ def create_app(test_config=None):
         ON Purchase.textbook_id = Textbook.id
         WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase);
         """
-        
+
         select_sold_textbooks = """
         SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
         FROM Textbook
@@ -53,33 +56,33 @@ def create_app(test_config=None):
         ON Purchase.textbook_id = Textbook.id
         WHERE Textbook.id IN (SELECT Purchase.textbook_id FROM Purchase);
         """
-        
+
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
-        
+
         cursor.execute(select_unsold_textbooks)
         unsold_textbooks_query_result = cursor.fetchall()
-        
+
         cursor.execute(select_sold_textbooks)
         sold_textbooks_query_result = cursor.fetchall()
-        
+
         unsold_textbooks = []
-        if unsold_textbooks_query_result != None:
+        if unsold_textbooks_query_result is not None:
             unsold_textbooks = [dict(row) for row in unsold_textbooks_query_result]
-        
+
         sold_textbooks = []
-        if sold_textbooks_query_result != None:
+        if sold_textbooks_query_result is not None:
             sold_textbooks = [dict(row) for row in sold_textbooks_query_result]
-                        
+
         return render_template(
             "purchase.html",
             unsold_textbooks = unsold_textbooks,
             sold_textbooks = sold_textbooks
         )
-    
+
     @app.route("/payment")
     def payment():
-        
+
         textbook_id = request.args.get('textbook-id')
         
         if textbook_id is None:
@@ -89,12 +92,12 @@ def create_app(test_config=None):
             textbook_id = int(textbook_id)
         except:
             return "Invalid textbook ID"
-        
+
         session["textbook_id"] = textbook_id
-        
+
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
-        
+
         select_textbook_by_id = """
         SELECT Textbook.id, Textbook.title, Textbook.cost
         FROM Textbook
@@ -103,21 +106,21 @@ def create_app(test_config=None):
         WHERE Textbook.id NOT IN (SELECT Purchase.textbook_id FROM Purchase)
         AND Textbook.id = ?;
         """
-        
+
         cursor.execute(select_textbook_by_id, [textbook_id])
         current_textbook_query_results = cursor.fetchone()
-        
-        if current_textbook_query_results == None:
-            return "Error in collecting textbook data"
-        
+
+        if current_textbook_query_results is None:
+            return "Error in collecting textbook data" # an error page here?
+
         current_textbook = dict(current_textbook_query_results)
-            
+
         return render_template(
             "payment.html",
             user_id = 1, #TODO: replace with userid from session?
             current_textbook=current_textbook
         )
-    
+
     @app.route('/successful-transaction', methods=['POST'])
     def successful_transaction():
 

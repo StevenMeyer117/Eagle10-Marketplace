@@ -1,0 +1,113 @@
+name: Cyclomatic Complexity Metric
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  calculate-cyclomatic-complexity:
+    runs-on: self-hosted
+    steps:
+
+    # Checkout the current code
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # Create a virtual environment
+    - name: Create venv
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install Python dependencies
+    - name: Install Python dependencies
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
+
+    # Calculate cyclomatic complexity
+    - name: Calculate cyclomatic complexity
+      run: |
+        .venv/bin/python -m radon cc flaskr -s -a --show-closures | tee cc-report.txt
+        .venv/bin/python -m radon cc flaskr -s -a --show-closures -j > cc-report.json
+
+    # Extract average cyclomatic complexity
+    - name: Extract average cyclomatic complexity
+      id: extract-cyclomatic-complexity
+      run: |
+        cc_average=$(.venv/bin/python ./helper-scripts/extract_json_results.py cc-report.json cyclomatic_complexity)
+        echo "cc_average=$cc_average" >> "$GITHUB_OUTPUT"
+
+    # Add cyclomatic complexity report to job summary
+    - name: Add report to job summary
+      run: |
+        echo "## Cyclomatic Complexity Report" >> "$GITHUB_STEP_SUMMARY"
+        echo '```text' >> "$GITHUB_STEP_SUMMARY"
+        cat cc-report.txt >> "$GITHUB_STEP_SUMMARY"
+        echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+    # Save branch name for metrics record
+    - name: Save Branch Name
+      id: save-branch-name
+      run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
+
+    # Checkout metrics branch
+    - name: Checkout metrics branch
+      uses: actions/checkout@v4
+      with:
+        ref: metrics
+
+    # Create a virtual environment on metrics branch
+    - name: Create metrics venv
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install metrics branch dependencies
+    - name: Install metrics dependencies
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
+
+    # Append cyclomatic complexity metric record
+    - name: Append Metric Record
+      run: |
+        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Implementation McCabe-Cyclomatic-Complexity ${{ steps.extract-cyclomatic-complexity.outputs.cc_average }}
+
+    # Upload metrics JSON artifact
+    - name: Upload JSON Metrics Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: current-metrics-json
+        path: ./metrics/metrics.json
+
+    # Commit and push updated metrics
+    - name: Commit and push changes
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add metrics/metrics.json
+        git commit -m "Updated metrics json file" || echo "No changes to commit"
+        git push
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    # Comment on PR
+    - name: Comment on PR
+      if: ${{ github.event_name == 'pull_request' && always() }}
+      continue-on-error: true
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const summary = 'Average Cyclomatic Complexity: ${{ steps.extract-cyclomatic-complexity.outputs.cc_average }}';
+
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          });
