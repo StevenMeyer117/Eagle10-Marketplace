@@ -184,3 +184,66 @@ def test_successful_transaction_with_bought_textbook(
     })
 
     assert response.data == b"Invalid Purchase"
+
+def test_credit_shall_be_represented_in_decimal_form(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_users_shall_have_credits_associated_with_their_accounts(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_credits_shall_be_removed_from_buyer_on_successful_sale(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_credits_shall_be_added_to_seller_on_successful_sale(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_sale_shall_be_rejected_on_insufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_sale_shall_be_accepted_on_sufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_user_shall_buy_multiple_books_with_sufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_user_shall_fail_to_buy_multiple_books_with_insufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
+
+def test_user_shall_buy_book_after_recieving_sufficient_funds(
+    client:FlaskClient,
+    connection:Connection,
+    cursor:Cursor
+    ):
+    pass
