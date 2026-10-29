@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "repository": "Eagle-10/565-Marketplace-Eagle10",
+  "server_url": "https://github.iu.edu",
+  "captured_at": "2026-10-19T13:17:00+00:00",
+  "issues_complete": true,
+  "links_complete": true,
+  "warnings": [],
+  "source": "Synthetic PR/Wiki preview: illustrative #2/#4 documentation examples plus invented issues; NOT a current GitHub measurement",
+  "issues": [
+    {
+      "number": 2,
+      "title": "Create Documentation (illustrative fixture)",
+      "state": "closed",
+      "labels": ["Requirement"],
+      "body": "**Stakeholder(s):** Eagle 10\n**Requirements:** Create internal documentation for consistency of development.\n**Implementation:**\n[Style Guidelines](https://github.iu.edu/Eagle-10/565-Marketplace-Eagle10/wiki/Style-Guidelines) and [Requirements Checklist](https://github.iu.edu/Eagle-10/565-Marketplace-Eagle10/wiki/Requirements-Process) have been added as Wiki pages."
+    },
+    {
+      "number": 4,
+      "title": "Create PR Policy (illustrative fixture)",
+      "state": "closed",
+      "labels": ["Requirement"],
+      "body": "## Stakeholder(s)\nEagle 10\n## Requirements\nStandardize the process of creating, reviewing and merging pull requests.\n## Implementation Evidence\n- Required Types: Wiki\n- Type: Wiki\n- Deliverable: [Pull Request Checklist](https://github.iu.edu/Eagle-10/565-Marketplace-Eagle10/wiki/Pull-Request-Checklist)"
+    },
+    {
+      "number": 101,
+      "title": "Code implementation via a merged PR",
+      "state": "closed",
+      "labels": ["Requirement"],
+      "body": "## Stakeholder(s)\nCustomers\n## Requirements\n### Functional\nThe system shall reject an unknown seller ID.\n## Implementation\nAdd validation and unit tests."
+    },
+    {
+      "number": 102,
+      "title": "Mixed PR and Wiki deliverables, counted once",
+      "state": "open",
+      "labels": ["Requirement"],
+      "body": "## Stakeholder(s)\nDevelopers\n## Requirements\n### Functional\nThe system should collect the response-time metric weekly.\n## Implementation Evidence\n- Required Types: PR, Wiki\n- Deliverable: PR linked through GitHub.\n- Wiki Deliverable: [Requirements Process](https://github.iu.edu/Eagle-10/565-Marketplace-Eagle10/wiki/Requirements-Process)"
+    },
+    {
+      "number": 103,
+      "title": "Source reference alone is not implementation evidence",
+      "state": "open",
+      "labels": ["Requirement"],
+      "body": "## Stakeholder(s)\nCustomers\n## Requirements\n### Functional\nThe system shall identify the authenticated user.\nSource: [Requirements Process](https://github.iu.edu/Eagle-10/565-Marketplace-Eagle10/wiki/Requirements-Process)\n## Implementation\nTBD"
+    }
+  ],
+  "pull_requests": [
+    {"number": 201, "state": "MERGED", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 101}]},
+    {"number": 202, "state": "OPEN", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 102}]},
+    {"number": 203, "state": "CLOSED", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 103}]}
+  ]
+}
