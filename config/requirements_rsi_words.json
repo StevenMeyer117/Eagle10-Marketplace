@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "description": "Requirement-writing review hints, not forbidden words. Only candidate rules enter automated RSI; context rules require human interpretation.",
+  "rules": [
+    {
+      "id": "weak_modal",
+      "category": "Weak obligation",
+      "level": "candidate",
+      "terms": ["should", "may", "might", "could", "would", "preferably", "ideally", "recommended", "it is preferred", "if possible", "where possible"],
+      "reason": "Confirm whether this is mandatory behavior or an optional recommendation. 'should' in explicitly nonfunctional requirements is context-only under the team Wiki.",
+      "suggestion": "For a mandatory functional requirement, use shall/must and state the expected behavior. Preserve intentionally optional requirements."
+    },
+    {
+      "id": "undefined_condition",
+      "category": "Undefined condition",
+      "level": "candidate",
+      "terms": ["as needed", "as appropriate", "when necessary", "where applicable", "as applicable", "if required", "if necessary"],
+      "reason": "The condition that activates this behavior may be unspecified.",
+      "suggestion": "Name the triggering condition and the observable response."
+    },
+    {
+      "id": "vague_quantity",
+      "category": "Vague quantity or frequency",
+      "level": "candidate",
+      "terms": ["some", "several", "many", "few", "most", "usually", "normally", "generally", "often", "occasionally", "periodically", "sometimes", "frequently", "regularly"],
+      "reason": "A quantity, proportion, exception or frequency may not be measurable.",
+      "suggestion": "Specify a count, percentage, interval or explicit exception set."
+    },
+    {
+      "id": "unmeasured_quality",
+      "category": "Unmeasured quality",
+      "level": "candidate",
+      "terms": ["fast", "quick", "quickly", "easy", "easily", "simple", "user-friendly", "user friendly", "intuitive", "efficient", "robust", "secure", "safe", "private", "reliable", "scalable", "flexible", "adequate", "acceptable", "seamless", "understandable"],
+      "reason": "Check whether nearby text or a referenced standard defines a measurable quality criterion. A match alone does not establish a defect.",
+      "suggestion": "Specify a threshold, workload, verification method or named applicable standard."
+    },
+    {
+      "id": "missing_comparison",
+      "category": "Comparison without a clear baseline",
+      "level": "candidate",
+      "terms": ["better", "faster", "improved", "optimized", "optimal", "minimal", "sufficient", "as soon as possible"],
+      "reason": "Check for a baseline, target and measurement conditions in the surrounding requirement.",
+      "suggestion": "State the baseline and target, for example reduce a named failure rate from 50% to below 50%."
+    },
+    {
+      "id": "open_ended_scope",
+      "category": "Open-ended scope",
+      "level": "candidate",
+      "terms": ["etc.", "etc", "and so on", "and the like", "something like", "including but not limited to"],
+      "reason": "The required set of behaviors may not be bounded. Explanatory examples and rationale are not automatically defective.",
+      "suggestion": "List the required cases explicitly, or identify a definitive source for the set."
+    },
+    {
+      "id": "unresolved_placeholder",
+      "category": "Unresolved placeholder",
+      "level": "candidate",
+      "terms": ["TBD", "TBC", "TODO", "to be determined", "to be decided", "to be specified"],
+      "reason": "Part of the requirement remains undecided.",
+      "suggestion": "Resolve the decision or track it explicitly as an open question, not established behavior."
+    },
+    {
+      "id": "context_reference",
+      "category": "Reference requiring context",
+      "level": "context",
+      "terms": ["it", "this", "that", "they", "these", "those"],
+      "reason": "Only a human can determine whether the antecedent is clear. These matches do not enter automated RSI.",
+      "suggestion": "Name the actor/object when the reference could identify more than one thing."
+    },
+    {
+      "id": "absolute_scope",
+      "category": "Absolute scope requiring context",
+      "level": "context",
+      "terms": ["all", "any", "always", "never", "every", "without failure"],
+      "reason": "Absolute language may be valid with a bounded scope; all existing unit tests shall pass is not inherently ambiguous. These matches do not enter automated RSI.",
+      "suggestion": "Check the scope and exceptions; do not replace a valid universal requirement merely to avoid a warning."
+    }
+  ]
+}

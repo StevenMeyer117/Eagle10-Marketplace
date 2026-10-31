@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "repository": "Eagle-10/565-Marketplace-Eagle10",
+  "captured_at": "2026-10-19T13:17:00+00:00",
+  "issues_complete": true,
+  "links_complete": true,
+  "warnings": [],
+  "source": "Synthetic offline demo, NOT a measurement of the current GitHub repository",
+  "issues": [
+    {
+      "number": 101,
+      "title": "Deterministic listing validation",
+      "state": "closed",
+      "labels": ["Requirement"],
+      "body": "## Stakeholder(s)\nCustomers\n## Requirements\n### Functional\nThe system shall reject a listing with an unknown seller ID.\n### Nonfunctional\nAll existing unit tests shall pass.\n## Implementation\nAdd validation and unit tests."
+    },
+    {
+      "number": 102,
+      "title": "Demonstration of candidate warnings",
+      "state": "open",
+      "labels": [{"name": "Requirement"}],
+      "body": "**Stakeholder(s):** Customers\n**Requirements:**\n- Functional: The page should respond quickly and display some items, etc.\n**Implementation:**\nUse Flask. This section could contain suggestions without contributing to RSI."
+    },
+    {
+      "number": 103,
+      "title": "Empty requirement placeholder",
+      "state": "open",
+      "labels": ["Requirement"],
+      "body": ""
+    },
+    {
+      "number": 104,
+      "title": "Unrelated engineering task",
+      "state": "closed",
+      "labels": ["maintenance"],
+      "body": "This should not enter the Requirement denominator."
+    }
+  ],
+  "pull_requests": [
+    {"number": 201, "state": "MERGED", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 101}]},
+    {"number": 202, "state": "OPEN", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 102}]},
+    {"number": 203, "state": "CLOSED", "linked_issues": [{"repository": "Eagle-10/565-Marketplace-Eagle10", "number": 103}]}
+  ]
+}
