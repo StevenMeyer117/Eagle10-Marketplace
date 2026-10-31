@@ -1,0 +1,162 @@
+name: Requirements Metrics (Pre-merge Test)
+
+# Temporary test: remove this file before merging the PR.
+# A push can run a new workflow before it exists on the default branch.
+on:
+  push:
+    branches:
+      - codex/requirements-metrics-automation
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: requirements-metrics-premerge
+  cancel-in-progress: false
+
+jobs:
+  requirements-metrics-premerge:
+    name: Live requirements metrics - advisory test
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Initialize report directory
+        run: |
+          echo "REPORT_DIRECTORY=$RUNNER_TEMP/requirements-metrics-premerge-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+
+      - name: Checkout this branch's pushed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            helper-scripts
+            config
+          sparse-checkout-cone-mode: true
+
+      - name: Collect one read-only live snapshot
+        id: collect
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_GRAPHQL_URL: ${{ github.graphql_url }}
+          METRICS_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 helper-scripts/requirements_metrics.py collect \
+            --repo "$METRICS_REPOSITORY" \
+            --output "$REPORT_DIRECTORY/snapshot.json"
+
+      - name: Calculate RCR
+        id: rcr
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_rcr.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/rcr.json"
+
+      - name: Calculate RSI
+        id: rsi
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_rsi.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/rsi.json"
+
+      - name: Calculate FRTC with separate PR and Wiki associations
+        id: frtc
+        if: steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/calculate_frtc.py \
+            --input "$REPORT_DIRECTORY/snapshot.json" \
+            --output "$REPORT_DIRECTORY/frtc.json"
+
+      - name: Combine reports
+        id: report
+        if: always() && steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 helper-scripts/requirements_metrics.py report \
+            --directory "$REPORT_DIRECTORY"
+
+      - name: Verify complete live collection and reports
+        id: verify
+        if: always() && steps.report.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          directory = Path(os.environ["REPORT_DIRECTORY"])
+          snapshot = json.loads((directory / "snapshot.json").read_text(encoding="utf-8"))
+          if snapshot.get("source") != "Read-only GitHub REST/GraphQL API collection":
+              raise SystemExit("Live API collection was not verified.")
+          if snapshot.get("issues_complete") is not True or snapshot.get("links_complete") is not True:
+              raise SystemExit("Issue or PR-link collection is incomplete; inspect collection warnings.")
+          summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
+          expected = {"RCR_TEMPLATE", "RSI_CANDIDATE", "FRTC_DELIVERABLE_LINK"}
+          results = summary.get("metrics", [])
+          if len(results) != 3 or {item.get("metric") for item in results} != expected:
+              raise SystemExit("The combined report does not contain all three metrics.")
+          if any(item.get("status") not in {"ok", "not_applicable"} for item in results):
+              raise SystemExit("At least one metric is partial or unavailable.")
+          if not (directory / "summary.md").is_file():
+              raise SystemExit("The Markdown report is missing.")
+          print("Live issue and PR-link collection and all three reports verified.")
+          PY
+
+      - name: Upload test reports
+        id: artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v3.2.2-node20
+        with:
+          name: requirements-metrics-premerge-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.REPORT_DIRECTORY }}/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish test status and metric summary
+        if: always()
+        continue-on-error: true
+        env:
+          COLLECT_OUTCOME: ${{ steps.collect.outcome }}
+          RCR_OUTCOME: ${{ steps.rcr.outcome }}
+          RSI_OUTCOME: ${{ steps.rsi.outcome }}
+          FRTC_OUTCOME: ${{ steps.frtc.outcome }}
+          REPORT_OUTCOME: ${{ steps.report.outcome }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.artifact.outcome }}
+        run: |
+          {
+            echo '## Pre-merge test status'
+            echo
+            echo '| Stage | Actual outcome |'
+            echo '| --- | --- |'
+            for stage in COLLECT RCR RSI FRTC REPORT VERIFY ARTIFACT; do
+              outcome_name="${stage}_OUTCOME"
+              outcome="${!outcome_name:-unknown}"
+              printf '| %s | %s |\n' "$stage" "$outcome"
+            done
+            echo
+            if [[ "$COLLECT_OUTCOME" == success && "$RCR_OUTCOME" == success && "$RSI_OUTCOME" == success && "$FRTC_OUTCOME" == success && "$REPORT_OUTCOME" == success && "$VERIFY_OUTCOME" == success && "$ARTIFACT_OUTCOME" == success ]]; then
+              echo '**PASS:** Live collection, three metrics, report generation and artifact upload succeeded.'
+            else
+              echo '**INCOMPLETE:** At least one stage failed or was skipped. Inspect the step logs; a green advisory job alone does not establish success.'
+            fi
+            echo
+            if [ -f "$REPORT_DIRECTORY/summary.md" ]; then
+              cat "$REPORT_DIRECTORY/summary.md"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
