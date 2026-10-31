@@ -105,11 +105,11 @@ jobs:
             echo 'Collection or a checker failed. Inspect logs; missing results are not zero. No merge policy is enforced.' >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # GHES does not support upload-artifact v4+. Use the Node 20 GHES release.
+      # Use the v3 ref available on IU GHES; v4+ is not supported on GHES.
       - name: Save timestamped evidence and weekly snapshots
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v3.2.2-node20
+        uses: actions/upload-artifact@v3
         with:
           name: requirements-metrics-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.REPORT_DIRECTORY }}/

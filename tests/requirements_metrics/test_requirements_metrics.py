@@ -547,7 +547,7 @@ def test_workflow_is_read_only_advisory_default_branch_only():
     assert "pip install" not in workflow
     assert "github.event.issue.body" not in workflow
     assert "github.event.pull_request.body" not in workflow
-    assert "actions/upload-artifact@v3.2.2-node20" in workflow
+    assert "uses: actions/upload-artifact@v3\n" in workflow
 
 
 def test_workflow_initializes_report_directory_in_a_step_not_job_env():

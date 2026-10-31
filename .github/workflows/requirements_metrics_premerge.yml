@@ -120,7 +120,8 @@ jobs:
         id: artifact
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v3.2.2-node20
+        # Use the v3 ref available on IU GHES, matching existing workflows.
+        uses: actions/upload-artifact@v3
         with:
           name: requirements-metrics-premerge-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.REPORT_DIRECTORY }}/
