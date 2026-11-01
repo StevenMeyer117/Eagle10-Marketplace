@@ -1,0 +1,68 @@
+name: Weekly Git Churn Metric
+
+on:
+  schedule:
+    # run 6am on Mondays
+    - cron: '0 6 * * 1'
+
+    # can run manually as well
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  calculate-git-churn:
+    runs-on: self-hosted
+    steps:
+
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+
+      - name: create venv
+        run: |
+          python3 -m venv .venv
+          [ -d .ven ] && echo exists!
+          source .venv/bin/activate
+
+      - name: Install Python dependencies
+        run: |
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r "requirements.txt"
+
+      - name: Calculate churn
+        id: churn
+        shell: bash
+        run: |
+          output=$(python3 .github/gitcodechurn.py after="2026-08-21" before="2026-12-30" author="" dir=.)
+          printf '%s\n' "$output"
+          churn=$(printf '%s\n' "$output" | sed -nE 's/^[[:space:]]*churn:[[:space:]]*(-?[0-9]+).*$/\1/p' | head -n 1)
+          if [[ ! "$churn" =~ ^-?[0-9]+$ ]]; then
+            echo "Could not extract an integer from the churn output." >&2
+            exit 1
+          fi
+          echo "value=$churn" >> "$GITHUB_OUTPUT"
+
+      - name: Save source branch name
+        id: source-branch
+        run: echo "name=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
+
+      - name: Append churn metric to metrics JSON
+        run: |
+          python3 ./helper-scripts/append_to_metrics_json.py \
+            "${{ steps.source-branch.outputs.name }}" \
+            Code-Churn \
+            "${{ steps.churn.outputs.value }}"
+
+      - name: Commit and push metrics update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add metrics/metrics.json
+          git commit -m "Update weekly git churn metric" || echo "No changes to commit"
+          git push
