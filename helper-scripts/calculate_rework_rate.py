@@ -45,7 +45,6 @@ today = today.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=timezone
 
 total_count = pulls.totalCount
 follow_up_commits = 0
-print(date_after)
 for pr in pulls:
    create_date = pr.created_at
    if create_date < date_after or pr.merged != True or create_date > today:
@@ -54,12 +53,9 @@ for pr in pulls:
    
    # for each commit, check against the pr date
    commits = pr.get_commits()
-   print(commits.totalCount, "=>", end="")
    for commit in commits:
       if commit.commit.author.date >= create_date:
          follow_up_commits += 1
-         print("+1", end="")
-   print()
 
 if total_count == 0:
    print("0.0")
