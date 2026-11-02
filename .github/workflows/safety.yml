@@ -1,0 +1,67 @@
+name: Run Safety
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - requirements.txt
+
+jobs:
+  safety:
+    runs-on: self-hosted
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Run Safety scan
+        id: safety
+        uses: pyupio/safety-action@v1
+        continue-on-error: true
+        with:
+          api-key: ${{ secrets.SAFETY_API_KEY }}
+          output-format: json
+
+      - name: Add Safety result to job summary
+        if: always()
+        run: |
+          echo '## Safety dependency scan' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Result: ${{ steps.safety.outcome }}' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
+
+      - name: Initialize Safety metric
+        run: |
+          python3 - <<'PY'
+          import json
+
+          path = "./metrics/metrics.json"
+          with open(path, "r") as metrics_file:
+              data = json.load(metrics_file)
+
+          data.setdefault("Design", {}).setdefault("Safety", [])
+
+          with open(path, "w") as metrics_file:
+              json.dump(data, metrics_file)
+          PY
+
+      - name: Append Safety result to metrics
+        run: |
+          python3 helper-scripts/append_to_metrics_json.py \
+            "${{ github.ref }}" \
+            "Design" \
+            "Safety" \
+            "${{ steps.safety.outcome }}"
+
+      - name: Commit and push metrics
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add metrics/metrics.json
+          git diff --cached --quiet || (git commit -m "Update Safety metric" && git push origin metrics)
