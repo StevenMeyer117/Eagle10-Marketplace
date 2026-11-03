@@ -25,7 +25,10 @@ def populate_performance_database(database_path):
     cursor = connection.cursor()
 
     # Create one seller for all performance-test textbooks.
-    cursor.execute("INSERT INTO User DEFAULT VALUES;")
+    cursor.execute(
+        "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+        ("perfuser", "test-password-hash")
+    )
     seller_id = cursor.lastrowid
 
     # Create a controlled workload of unsold textbooks.
