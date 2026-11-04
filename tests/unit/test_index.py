@@ -18,3 +18,19 @@ def test_index_response(client:FlaskClient):
     """
     response : Response = client.get('/index')
     assert response.status_code == 200
+
+def test_login_message_is_shown_when_logged_in(client:FlaskClient):
+    
+    # log in
+    with client.session_transaction() as session:
+        session["is_logged_in"] = True
+    
+    response : Response = client.get('/index')
+    
+    assert b"&lt;username&gt; is logged in." in response.data
+
+def test_login_message_is_not_shown_when_not_logged_in(client:FlaskClient):
+    
+    response : Response = client.get('/index')
+    
+    assert b"&lt;username&gt; is logged in." not in response.data
