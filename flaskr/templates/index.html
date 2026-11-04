@@ -9,9 +9,11 @@
 </head>
 
 <body>
-    <p>Used Textbook Marketplace</p>
+    {% if is_logged_in == True %}
+    <p>&lt;username&gt; is logged in.</p>
+    {% endif %}
 
-    <!-- Somewhere to login / put UserID to store in app or cookies -->
+    <p>Used Textbook Marketplace</p>
 
     <a href="/purchase">View textbooks for sale - Purchase Page</a>
 
