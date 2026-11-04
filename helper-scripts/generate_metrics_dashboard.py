@@ -43,10 +43,11 @@ for category in categories:
             top_five_values = values[-10:]
             top_five_values = top_five_values[::-1]
 
-            formatted_date = top_value.date_time.strftime("%m-%d-%Y %H:%M:%S")
             for top_value in top_five_values:
+                formatted_date = top_value.date_time.strftime("%m-%d-%Y %H:%M:%S")
                 output += f"{formatted_date} | {top_value.branch_name} | {top_value.metric_value}\n"
 
 
 print(output)
+
 
