@@ -135,3 +135,15 @@ def test_review_page_shows_only_selected_users_purchases(
     assert b'This user has no purchases.' not in response.data
     assert (b'Own Review Listing' in response.data) == has_listing
     assert (b'This user has no listed items.' in response.data) != has_listing
+
+def test_review_page_redirects_to_login_page_when_not_logged_in(client:FlaskClient):
+    response : Response = client.get('/review', follow_redirects=True)
+    assert response.request.path == "/login"
+
+def test_review_page_does_not_redirect_to_login_page_when_logged_in(client:FlaskClient):
+    
+    with client.session_transaction() as session:
+        session["is_logged_in"] = True
+    
+    response : Response = client.get('/review', follow_redirects=True)
+    assert response.request.path == "/review"

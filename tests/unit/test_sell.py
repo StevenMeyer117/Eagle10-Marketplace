@@ -1,7 +1,8 @@
 import sqlite3
 
 from flaskr.sell import create_listing
-
+from flask import Response
+from flask.testing import FlaskClient
 
 def test_create_listing_with_valid_seller(tmp_path):
     """
@@ -100,3 +101,15 @@ def test_create_listing_with_invalid_seller():
     assert textbook is None
 
     connection.close()
+
+def test_sell_page_redirects_to_login_page_when_not_logged_in(client:FlaskClient):
+    response : Response = client.get('/sell', follow_redirects=True)
+    assert response.request.path == "/login"
+
+def test_sell_page_does_not_redirect_to_login_page_when_logged_in(client:FlaskClient):
+    
+    with client.session_transaction() as session:
+        session["is_logged_in"] = True
+    
+    response : Response = client.get('/sell', follow_redirects=True)
+    assert response.request.path == "/sell"
