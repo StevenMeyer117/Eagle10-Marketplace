@@ -11,12 +11,8 @@
 
     <p>{{ current_textbook.title }} - <span>${{ current_textbook.cost }}</span></p>
 
-    <p>Payment information here... Replace with Stripe testing</p>
-
     <form action="/successful-transaction" method="POST">
-        <label for="user-id">User Id:</label>
-        <input type="number" name="user-id" value="1" required>
-        <button type="submit">transaction</button>
+        <button type="submit">Submit Transaction</button>
         <input type="hidden" value="{{ current_textbook.id }}" name="textbook-id">
     </form>
     
