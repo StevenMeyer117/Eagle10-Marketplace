@@ -5,21 +5,24 @@ from sqlite3 import Connection, Cursor
 import pytest
 from flask import Response
 from flask.testing import FlaskClient
+from tests.utils import login_using_session
 
 
 def test_review_page_get_response(client: FlaskClient):
     """Show the User ID form before a user is selected."""
+    login_using_session(client)
     response: Response = client.get('/review')
 
     assert response.status_code == 200
-    assert b'name="user-id"' in response.data
     assert b'Purchases for User' not in response.data
     assert b'Listings for User' not in response.data
 
 
 def test_review_page_post_response(client: FlaskClient):
     """The review page accepts GET requests only."""
-    response: Response = client.post('/review', data={'user-id': '1'})
+    
+    login_using_session(client, user_id='1')
+    response: Response = client.post('/review')
 
     assert response.status_code == 405
 
@@ -36,9 +39,8 @@ def test_review_page_with_invalid_user_id(
     client: FlaskClient, user_id, expected_message,
 ):
     """Invalid or nonexistent users receive the appropriate error message."""
-    response: Response = client.get(
-        '/review', query_string={'user-id': user_id},
-    )
+    login_using_session(client, user_id=user_id)
+    response: Response = client.get('/review')
 
     assert response.status_code == 200
     assert expected_message.encode() in response.data
@@ -54,9 +56,8 @@ def test_review_page_with_no_purchases_or_listings(
     user_id = cursor.lastrowid
     connection.commit()
 
-    response: Response = client.get(
-        '/review', query_string={'user-id': user_id},
-    )
+    login_using_session(client, user_id=user_id)
+    response: Response = client.get('/review')
 
     assert response.status_code == 200
     assert f'Purchases for User {user_id}'.encode() in response.data
@@ -85,7 +86,8 @@ def test_review_page_shows_own_listings_and_sale_status(
         )
     connection.commit()
 
-    response: Response = client.get('/review', query_string={'user-id': '1'})
+    login_using_session(client, user_id='1')
+    response: Response = client.get('/review')
 
     assert response.status_code == 200
     assert b'Review Listing' in response.data
@@ -124,7 +126,8 @@ def test_review_page_shows_only_selected_users_purchases(
         )
     connection.commit()
 
-    response: Response = client.get('/review', query_string={'user-id': '1'})
+    login_using_session(client, user_id='1')
+    response: Response = client.get('/review')
 
     assert response.status_code == 200
     assert b'Purchased Review Book' in response.data
@@ -135,3 +138,14 @@ def test_review_page_shows_only_selected_users_purchases(
     assert b'This user has no purchases.' not in response.data
     assert (b'Own Review Listing' in response.data) == has_listing
     assert (b'This user has no listed items.' in response.data) != has_listing
+
+def test_review_page_redirects_to_login_page_when_not_logged_in(client:FlaskClient):
+    response : Response = client.get('/review', follow_redirects=True)
+    assert response.request.path == "/login"
+
+def test_review_page_does_not_redirect_to_login_page_when_logged_in(client:FlaskClient):
+    
+    login_using_session(client)
+    
+    response : Response = client.get('/review', follow_redirects=True)
+    assert response.request.path == "/review"

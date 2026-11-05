@@ -4,11 +4,11 @@ import os
 import math
 
 from sqlite3 import Connection, Cursor
-from flask import Flask, render_template, request, session
+from flask import Flask, render_template, redirect, request, session
 
 from .sell import create_listing
 from . import db
-
+from .access_session import get_is_logged_in, get_user_id
 
 def create_app(test_config=None):
     """ Create and configure the app """
@@ -35,8 +35,13 @@ def create_app(test_config=None):
     @app.route('/index')
     def index():
         return render_template(
-            "index.html"
+            "index.html",
+            is_logged_in = get_is_logged_in()
         )
+
+    @app.route('/login')
+    def login():
+        return "Login Page Under Construction"
 
     @app.route('/purchase')
     def purchase():
@@ -83,6 +88,10 @@ def create_app(test_config=None):
     @app.route("/payment")
     def payment():
 
+        # redirect to login page if not logged in
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
         textbook_id = request.args.get('textbook-id')
 
         if textbook_id is None:
@@ -111,20 +120,19 @@ def create_app(test_config=None):
         current_textbook_query_results = cursor.fetchone()
 
         if current_textbook_query_results is None:
-            return "Error in collecting textbook data" # an error page here?
+            return "Error in collecting textbook data"
 
         current_textbook = dict(current_textbook_query_results)
 
         return render_template(
             "payment.html",
-            user_id = 1,
             current_textbook=current_textbook
         )
 
     @app.route('/successful-transaction', methods=['POST'])
     def successful_transaction():
 
-        user_id = request.form.get('user-id')
+        user_id = get_user_id()
 
         if user_id is None:
             return "User ID is required"
@@ -216,13 +224,23 @@ def create_app(test_config=None):
 
     @app.route('/sell', methods=['GET', 'POST'])
     def sell():
+
+        # redirect to login page if not logged in
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
         # Display the sell form when the user visits the page
         if request.method == 'GET':
             return render_template("sell.html")
 
         # Process the form when the user submits a textbook
         if request.method == 'POST':
-            seller_id = request.form.get('seller-id')
+            seller_id = get_user_id()
+
+            if seller_id is None:
+                # reject request
+                return "Invalid user. Please log in."
+
             title = request.form.get('title')
             cost = request.form.get('cost')
 
@@ -255,7 +273,12 @@ def create_app(test_config=None):
     @app.route('/review', methods=['GET'])
     def review():
         """Display a seller's textbook listings and their sale status."""
-        submitted_user_id = request.args.get('user-id')
+
+        # redirect to login page if not logged in
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
+        submitted_user_id = get_user_id()
 
         user_id = None
         error = None

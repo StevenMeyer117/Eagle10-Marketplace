@@ -5,6 +5,7 @@ from sqlite3 import Connection, Cursor
 import pytest
 from flask.testing import FlaskClient
 from flask import Response
+from tests.utils import login_using_session
 
 @pytest.mark.parametrize('url, expected', [
     ['/purchase', 200],
@@ -15,7 +16,7 @@ def test_purchase_pages_get_responses(client:FlaskClient, url, expected):
     """
     The URLs relating to the purchase functionality should get an expected response
     """
-    response : Response = client.get(url)
+    response : Response = client.get(url, follow_redirects=True)
     assert response.status_code == expected
 
 def test_successful_transaction_page_post(client:FlaskClient):
@@ -31,6 +32,7 @@ def test_payment_page_with_no_textbook_id(client:FlaskClient):
     """
     The payment page should show Invalid textbook ID when no textbook id is given in the get request
     """
+    login_using_session(client)
     response : Response = client.get('/payment')
     assert response.data == b"Textbook ID is required"
 
@@ -50,6 +52,8 @@ def test_payment_page_with_valid_textbook_id(
         VALUES ('Cryptography Theory & Practice', 90.00, 1);"""
     )
     connection.commit()
+    
+    login_using_session(client)
 
     response : Response = client.get('/payment?textbook-id=1')
 
@@ -62,6 +66,7 @@ def test_payment_page_with_invalid_textbook_id(client:FlaskClient, textbook_id):
     The payment page should show Invalid textbook ID
     when an invalid textbook id is given in the get request
     """
+    login_using_session(client)
     response : Response = client.get(f'/payment?textbook-id={textbook_id}')
 
     is_invalid_textbook_id = response.data == b"Invalid textbook ID"
@@ -73,9 +78,8 @@ def test_successful_transaction_page_handles_invalid_user_id(client:FlaskClient,
     """
     An invalid user should be shown an error page when trying to complete a transaction
     """
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': user_id
-    })
+    login_using_session(client, user_id=user_id)
+    response : Response = client.post('/successful-transaction')
 
     assert response.data == b'Invalid User ID'
 
@@ -85,6 +89,7 @@ def test_successful_transaction_page_handles_missing_user_id(
     """
     A missing user ID should return a required field message.
     """
+    login_using_session(client)
     response: Response = client.post('/successful-transaction', data={})
 
     assert response.data == b'User ID is required'
@@ -126,9 +131,8 @@ def test_successful_transaction_with_invalid_textbook(
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '1'
-    })
+    login_using_session(client, user_id='1')
+    response : Response = client.post('/successful-transaction')
 
     assert response.data == b"Invalid Purchase"
 
@@ -149,9 +153,8 @@ def test_successful_transaction_with_valid_textbook(
                     VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '2'
-    })
+    login_using_session(client, user_id=2)
+    response : Response = client.post('/successful-transaction')
 
     assert response.data != b"Invalid Purchase"
 
@@ -179,9 +182,8 @@ def test_successful_transaction_with_bought_textbook(
     cursor.execute("INSERT INTO Purchase (user_id, textbook_id) VALUES (1,1);")
     connection.commit()
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '1'
-    })
+    login_using_session(client, user_id='1')
+    response : Response = client.post('/successful-transaction')
 
     assert response.data == b"Invalid Purchase"
 
@@ -246,9 +248,8 @@ def test_credits_shall_be_removed_from_buyer_on_successful_sale(
 
     assert textbook_cost <= starting_credits, "Insufficient funds"
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '1'
-    })
+    login_using_session(client, user_id='1')
+    response : Response = client.post('/successful-transaction')
 
     assert response.status_code == 200
 
@@ -293,9 +294,8 @@ def test_credits_shall_be_added_to_seller_on_successful_sale(
     seller_starting_credits = credits_cost_row[0]
     textbook_cost = credits_cost_row[1]
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '1'
-    })
+    login_using_session(client, user_id='1')
+    response : Response = client.post('/successful-transaction')
 
     assert response.status_code == 200
 
@@ -328,9 +328,8 @@ def test_sale_shall_be_rejected_on_insufficient_funds(
 
     assert textbook_cost > starting_credits, "Sufficient funds"
 
-    response : Response = client.post('/successful-transaction', data={
-        'user-id': '1'
-    })
+    login_using_session(client, user_id='1')
+    response : Response = client.post('/successful-transaction')
 
     assert response.data == b"You do not have enough credits to purchase this textbook"
 
@@ -359,3 +358,14 @@ def test_sale_shall_be_accepted_on_sufficient_funds(
 
     assert response.data != b"You do not have enough credits to purchase this textbook"
     assert response.data != b'Invalid User ID'
+
+def test_payment_page_redirects_to_login_page_when_not_logged_in(client:FlaskClient):
+    response : Response = client.get('/payment', follow_redirects=True)
+    assert response.request.path == "/login"
+
+def test_payment_page_does_not_redirect_to_login_page_when_logged_in(client:FlaskClient):
+    
+    login_using_session(client)
+    
+    response : Response = client.get('/payment', follow_redirects=True)
+    assert response.request.path == "/payment"
