@@ -133,9 +133,6 @@ def create_app(test_config=None):
     def successful_transaction():
 
         user_id = get_user_id()
-        
-        if user_id == None:
-            return "Invalid user. Please log in."
 
         if user_id is None:
             return "User ID is required"
