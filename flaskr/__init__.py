@@ -38,7 +38,7 @@ def create_app(test_config=None):
             "index.html",
             is_logged_in = get_is_logged_in()
         )
-    
+
     @app.route('/login')
     def login():
         return "Login Page Under Construction"
@@ -89,7 +89,7 @@ def create_app(test_config=None):
     def payment():
 
         # redirect to login page if not logged in
-        if get_is_logged_in() == False:
+        if get_is_logged_in() is False:
             return redirect('/login')
 
         textbook_id = request.args.get('textbook-id')
@@ -224,11 +224,11 @@ def create_app(test_config=None):
 
     @app.route('/sell', methods=['GET', 'POST'])
     def sell():
-        
+
         # redirect to login page if not logged in
-        if get_is_logged_in() == False:
+        if get_is_logged_in() is False:
             return redirect('/login')
-        
+
         # Display the sell form when the user visits the page
         if request.method == 'GET':
             return render_template("sell.html")
@@ -237,7 +237,7 @@ def create_app(test_config=None):
         if request.method == 'POST':
             seller_id = get_user_id()
 
-            if seller_id == None:
+            if seller_id is None:
                 # reject request
                 return "Invalid user. Please log in."
 
@@ -273,11 +273,11 @@ def create_app(test_config=None):
     @app.route('/review', methods=['GET'])
     def review():
         """Display a seller's textbook listings and their sale status."""
-        
+
         # redirect to login page if not logged in
-        if get_is_logged_in() == False:
+        if get_is_logged_in() is False:
             return redirect('/login')
-        
+
         submitted_user_id = get_user_id()
 
         user_id = None
