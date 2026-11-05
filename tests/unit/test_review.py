@@ -5,6 +5,7 @@ from sqlite3 import Connection, Cursor
 import pytest
 from flask import Response
 from flask.testing import FlaskClient
+from tests.utils import login_using_session
 
 
 def test_review_page_get_response(client: FlaskClient):
@@ -142,8 +143,7 @@ def test_review_page_redirects_to_login_page_when_not_logged_in(client:FlaskClie
 
 def test_review_page_does_not_redirect_to_login_page_when_logged_in(client:FlaskClient):
     
-    with client.session_transaction() as session:
-        session["is_logged_in"] = True
+    login_using_session(client)
     
     response : Response = client.get('/review', follow_redirects=True)
     assert response.request.path == "/review"
