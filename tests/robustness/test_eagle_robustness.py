@@ -1,7 +1,7 @@
 import sqlite3
 
 import pytest
-
+from tests.utils import login_using_session
 
 # ---------------------------------------------------------
 # Robustness database setup
@@ -57,21 +57,21 @@ def textbook_count(database_path):
 # ---------------------------------------------------------
 
 @pytest.mark.parametrize(
-    "description, request_path, expected_message",
+    "description, user_id, expected_message",
     [
         (
             "/review rejects nonnumeric User ID",
-            "/review?user-id=abc",
+            "abc",
             "User ID must be a number.",
         ),
         (
             "/review handles nonexistent User ID",
-            "/review?user-id=9999",
+            "9999",
             "User ID does not exist.",
         ),
         (
             "/review handles negative User ID",
-            "/review?user-id=-1",
+            "-1",
             "User ID does not exist.",
         ),
     ],
@@ -79,13 +79,14 @@ def textbook_count(database_path):
 def test_robustness_review_request(
     client,
     description,
-    request_path,
+    user_id,
     expected_message,
 ):
     """
     Verify that exceptional review requests return the expected validation.
     """
-    response = client.get(request_path)
+    login_using_session(client, user_id=user_id)
+    response = client.get("/review")
 
     assert response.status_code == 200, description
     assert expected_message.encode() in response.data, description
@@ -115,6 +116,7 @@ def test_robustness_payment_request(
     """
     Verify that exceptional payment requests return the expected validation.
     """
+    login_using_session(client)
     response = client.get(request_path)
 
     assert response.status_code == 200, description
@@ -125,6 +127,7 @@ def test_payment_handles_nonexistent_textbook(client):
     """
     Verify that payment returns the expected error for a nonexistent textbook.
     """
+    login_using_session(client)
     response = client.get("/payment?textbook-id=9999")
 
     assert response.status_code == 200
@@ -162,15 +165,9 @@ def test_robustness_successful_transaction(
     with client.session_transaction() as session:
         session["textbook_id"] = textbook_id
 
-    data = {}
+    login_using_session(client, user_id=user_id)
 
-    if user_id is not None:
-        data["user-id"] = user_id
-
-    response = client.post(
-        "/successful-transaction",
-        data=data,
-    )
+    response = client.post("/successful-transaction")
 
     assert response.status_code == 200, description
     assert expected_message.encode() in response.data, description
@@ -187,10 +184,8 @@ def test_successful_transaction_handles_nonexistent_user(app, client):
     with client.session_transaction() as session:
         session["textbook_id"] = textbook_id
 
-    response = client.post(
-        "/successful-transaction",
-        data={"user-id": "9999"},
-    )
+    login_using_session(client, user_id='9999')
+    response = client.post("/successful-transaction")
 
     assert response.status_code == 200
     assert b"Invalid User ID" in response.data
@@ -269,7 +264,6 @@ def test_robustness_sell_request(
         seller_id = str(valid_seller_id)
 
     data = {
-        "seller-id": seller_id,
         "cost": cost,
     }
 
@@ -278,6 +272,7 @@ def test_robustness_sell_request(
 
     before_count = textbook_count(database_path)
 
+    login_using_session(client, user_id=seller_id)
     response = client.post(
         "/sell",
         data=data,
@@ -299,10 +294,10 @@ def test_sell_handles_nonexistent_seller(app, client):
 
     before_count = textbook_count(database_path)
 
+    login_using_session(client, user_id='9999')
     response = client.post(
         "/sell",
         data={
-            "seller-id": "9999",
             "title": "Invalid Seller Book",
             "cost": "25.00"
         },
