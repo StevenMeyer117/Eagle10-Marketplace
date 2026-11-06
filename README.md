@@ -15,16 +15,20 @@
 erDiagram
 
     User ||--o{ Purchase : "makes a"
+    User ||--o{ Textbook : "sells"
     Textbook ||--o{ Purchase : "associated with"
 
     User {
         integer id
+        string username
+        string password_hash
         decimal credits
     }
     Textbook {
         integer id
         string title
         decimal cost
+        integer seller_id
     }
     Purchase {
         integer user_id
