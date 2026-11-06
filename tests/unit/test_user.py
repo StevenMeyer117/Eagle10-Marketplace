@@ -43,6 +43,36 @@ def test_username_must_be_unique(cursor: Cursor):
         )
 
 
+@pytest.mark.parametrize(
+    "username, should_succeed",
+    [
+        ("", False),
+        ("a", True),
+        ("abcdefghij", True),
+        ("abcdefghijk", False),
+    ],
+)
+def test_username_length_boundaries(
+    cursor: Cursor,
+    username,
+    should_succeed,
+):
+    """
+    Verify that usernames must be between 1 and 10 characters.
+    """
+    if should_succeed:
+        cursor.execute(
+            "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+            (username, "test-password-hash")
+        )
+    else:
+        with pytest.raises(sqlite3.IntegrityError):
+            cursor.execute(
+                "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+                (username, "test-password-hash")
+            )
+
+
 def test_user_requires_password_hash(cursor: Cursor):
     """
     Verify that a user cannot be created without a password hash.
