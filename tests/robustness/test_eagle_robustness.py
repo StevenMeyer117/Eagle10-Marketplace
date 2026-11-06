@@ -15,7 +15,10 @@ def populate_robustness_database(database_path):
     cursor = connection.cursor()
 
     # Create one known user.
-    cursor.execute("INSERT INTO User DEFAULT VALUES;")
+    cursor.execute(
+        "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+        ("robustuser", "test-password-hash")
+    )
     seller_id = cursor.lastrowid
 
     # Create one known textbook owned by the user.

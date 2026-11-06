@@ -15,7 +15,9 @@ def test_create_listing_with_valid_seller(tmp_path):
     connection.execute(
         """
         CREATE TABLE User (
-            id INTEGER PRIMARY KEY AUTOINCREMENT
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL
         );
         """
     )
@@ -31,8 +33,14 @@ def test_create_listing_with_valid_seller(tmp_path):
         """
     )
 
-    connection.execute("INSERT INTO User DEFAULT VALUES;")
-    connection.execute("INSERT INTO User DEFAULT VALUES;")
+    connection.execute(
+        "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+        ("user1", "test-password-hash")
+    )
+    connection.execute(
+        "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+        ("user2", "test-password-hash")
+    )
     connection.commit()
 
     result = create_listing(
@@ -68,7 +76,9 @@ def test_create_listing_with_invalid_seller():
     connection.execute(
         """
         CREATE TABLE User (
-            id INTEGER PRIMARY KEY AUTOINCREMENT
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL
         );
         """
     )

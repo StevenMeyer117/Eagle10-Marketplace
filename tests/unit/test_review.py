@@ -50,9 +50,10 @@ def test_review_page_with_invalid_user_id(
 
 def test_review_page_with_no_purchases_or_listings(
     client: FlaskClient, connection: Connection, cursor: Cursor,
+    create_user,
 ):
     """An existing user with no activity sees both empty-state messages."""
-    cursor.execute('INSERT INTO User DEFAULT VALUES;')
+    create_user("user1")
     user_id = cursor.lastrowid
     connection.commit()
 
@@ -72,10 +73,12 @@ def test_review_page_with_no_purchases_or_listings(
 ])
 def test_review_page_shows_own_listings_and_sale_status(
     client: FlaskClient, connection: Connection, cursor: Cursor,
+    create_user,
     purchased, expected_status,
 ):
     """Show only the selected seller's listings and their sale status."""
-    cursor.executemany('INSERT INTO User (id) VALUES (?);', [(1,), (2,)])
+    create_user("user1")
+    create_user("user2")
     cursor.executemany(
         'INSERT INTO Textbook (title, cost, seller_id) VALUES (?, ?, ?);',
         [('Review Listing', 12.00, 1), ('Other Seller Listing', 30.00, 2)],
@@ -103,10 +106,13 @@ def test_review_page_shows_own_listings_and_sale_status(
 @pytest.mark.parametrize('has_listing', [False, True])
 def test_review_page_shows_only_selected_users_purchases(
     client: FlaskClient, connection: Connection, cursor: Cursor,
+    create_user,
     has_listing,
 ):
     """Show the user's purchases and optional seller listings."""
-    cursor.executemany('INSERT INTO User (id) VALUES (?);', [(1,), (2,), (3,)])
+    create_user("user1")
+    create_user("user2")
+    create_user("user3")
     cursor.executemany(
         'INSERT INTO Textbook (title, cost, seller_id) VALUES (?, ?, ?);',
         [

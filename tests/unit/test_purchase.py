@@ -98,7 +98,8 @@ def test_successful_transaction_page_handles_missing_user_id(
 def test_successful_transaction_page_handles_valid_user_id(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     """
     An valid user should be able to complete a transaction
@@ -106,7 +107,7 @@ def test_successful_transaction_page_handles_valid_user_id(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     connection.commit()
 
     response : Response = client.post('/successful-transaction', data={
@@ -118,7 +119,8 @@ def test_successful_transaction_page_handles_valid_user_id(
 def test_successful_transaction_with_invalid_textbook(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     """
     A user should not be able to purchase a textbook with a valid user id
@@ -126,7 +128,7 @@ def test_successful_transaction_with_invalid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 100
 
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)\
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -139,7 +141,8 @@ def test_successful_transaction_with_invalid_textbook(
 def test_successful_transaction_with_valid_textbook(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     """
     A user should be able to purchase a valid textbook id
@@ -147,8 +150,8 @@ def test_successful_transaction_with_valid_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
+    create_user("user2")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                     VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     connection.commit()
@@ -167,7 +170,8 @@ def test_successful_transaction_with_valid_textbook(
 def test_successful_transaction_with_bought_textbook(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     """
     A user should be able to purchase a textbook with a valid user id and textbook id
@@ -176,7 +180,7 @@ def test_successful_transaction_with_bought_textbook(
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     cursor.execute("""INSERT INTO Textbook (title, cost, seller_id)
                       VALUES ('Cryptography Theory & Practice', 90.00, 1);""")
     cursor.execute("INSERT INTO Purchase (user_id, textbook_id) VALUES (1,1);")
@@ -190,13 +194,14 @@ def test_successful_transaction_with_bought_textbook(
 def test_user_shall_start_with_100_credits(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
 
     cursor.execute("SELECT COUNT(*) FROM User;")
     assert cursor.fetchone()[0] == 0
 
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     connection.commit()
 
     cursor.execute("SELECT credits FROM User;")
@@ -229,6 +234,7 @@ def test_credits_shall_be_removed_from_buyer_on_successful_sale(
     client:FlaskClient,
     connection:Connection,
     cursor:Cursor,
+    create_user,
     cost,
     seller_id
     ):
@@ -238,7 +244,7 @@ def test_credits_shall_be_removed_from_buyer_on_successful_sale(
 
     cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', ?, ?);",
                    [cost, seller_id])
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     connection.commit()
 
     cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
@@ -275,6 +281,7 @@ def test_credits_shall_be_added_to_seller_on_successful_sale(
     client:FlaskClient,
     connection:Connection,
     cursor:Cursor,
+    create_user,
     cost,
     seller_id
     ):
@@ -285,7 +292,7 @@ def test_credits_shall_be_added_to_seller_on_successful_sale(
     cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', ?, ?);",
                    [cost, seller_id])
     for i in range(0,10):
-        cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+        create_user(f"user{i}")
     connection.commit()
 
     cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook WHERE User.id = ? AND Textbook.id = ?;",
@@ -312,13 +319,14 @@ def test_credits_shall_be_added_to_seller_on_successful_sale(
 def test_sale_shall_be_rejected_on_insufficient_funds(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
     cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 110, 2);")
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     connection.commit()
 
     cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")
@@ -336,13 +344,14 @@ def test_sale_shall_be_rejected_on_insufficient_funds(
 def test_sale_shall_be_accepted_on_sufficient_funds(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user
     ):
     with client.session_transaction() as session:
         session["textbook_id"] = 1
 
     cursor.execute("INSERT INTO Textbook(title, cost, seller_id) VALUES ('Cryptography Theory & Practice', 100.00, 2);")
-    cursor.execute("INSERT INTO User(id) VALUES (NULL);")
+    create_user("user1")
     connection.commit()
 
     cursor.execute("SELECT User.credits, Textbook.cost FROM User, Textbook;")

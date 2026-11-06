@@ -4,6 +4,8 @@ DROP TABLE IF EXISTS Purchase;
 
 CREATE TABLE User (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE CHECK(length(username) BETWEEN 1 AND 10),
+  password_hash TEXT NOT NULL,
   credits DECIMAL(10,2) DEFAULT 100.00
 );
 
