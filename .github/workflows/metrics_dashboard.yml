@@ -1,0 +1,42 @@
+name: Generate Metrics Dashboard
+
+# Controls when the action will run. Workflow runs when manually triggered using the UI
+# or API.
+on:
+  push:
+    branches:
+    - metrics
+  workflow_dispatch:
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # This workflow contains a single job called "greet"
+  calculate-code-coverage:
+    runs-on: self-hosted
+    steps:
+    
+    # Checkout metrics branch
+    - name: Checkout metrics branch
+      uses: actions/checkout@v4
+      with:
+        ref: metrics
+
+    # Create a virtual environment on metrics branch
+    - name: Create metrics venv
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install metrics branch dependencies
+    - name: Install metrics dependencies
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
+
+    # Extract JSON results
+    - name: Generate Dashboard
+      id: generate-dashboard
+      run: |
+        dashboard=$(.venv/bin/python ./helper-scripts/generate_metrics_dashboard.py)
+        echo "$dashboard" >> $GITHUB_STEP_SUMMARY
