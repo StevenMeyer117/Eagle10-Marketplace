@@ -5,7 +5,7 @@ import math
 
 from sqlite3 import Connection, Cursor, IntegrityError
 from flask import Flask, render_template, redirect, request, session
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
 from . import db
@@ -40,9 +40,24 @@ def create_app(test_config=None):
             is_logged_in = get_is_logged_in()
         )
 
-    @app.route('/login')
+    @app.route('/login', methods=['GET', 'POST'])
     def login():
-        return render_template("login.html")
+        # Show the form unless credentials were submitted.
+        if request.method == 'GET':
+            return render_template("login.html")
+
+        username, password = request.form.get('username', ''), request.form.get('password', '')
+        # Find the account, then verify its stored password hash.
+        cursor: Cursor = db.get_db().cursor()
+        cursor.execute("SELECT password_hash FROM User WHERE username = ?;", (username,))
+        user = cursor.fetchone()
+        if user is None or not check_password_hash(user['password_hash'], password):
+            return render_template("login.html", error="Invalid username or password.")
+
+        # Keep the signed-in username in the session and return to the homepage.
+        session['is_logged_in'] = True
+        session['user_id'] = username
+        return redirect('/')
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
