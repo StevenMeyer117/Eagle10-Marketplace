@@ -3,8 +3,9 @@
 import os
 import math
 
-from sqlite3 import Connection, Cursor
+from sqlite3 import Connection, Cursor, IntegrityError
 from flask import Flask, render_template, redirect, request, session
+from werkzeug.security import generate_password_hash
 
 from .sell import create_listing
 from . import db
@@ -42,6 +43,45 @@ def create_app(test_config=None):
     @app.route('/login')
     def login():
         return "Login Page Under Construction"
+
+    @app.route('/register', methods=['GET', 'POST'])
+    def register():
+        if request.method == 'GET':
+            return render_template("register.html")
+
+        username = request.form.get('username', '')
+        password = request.form.get('password', '')
+
+        if len(username) < 1 or len(username) > 10:
+            return render_template(
+                "register.html",
+                error="Username must be between 1 and 10 characters."
+            )
+
+        if not password:
+            return render_template(
+                "register.html",
+                error="Password must not be empty."
+            )
+
+        password_hash = generate_password_hash(password)
+
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+
+        try:
+            cursor.execute(
+                "INSERT INTO User (username, password_hash) VALUES (?, ?);",
+                (username, password_hash)
+            )
+            connection.commit()
+        except IntegrityError:
+            return render_template(
+                "register.html",
+                error="Username already exists. Please choose another username."
+            )
+
+        return render_template("successful-registration.html")
 
     @app.route('/purchase')
     def purchase():
