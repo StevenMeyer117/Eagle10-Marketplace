@@ -42,7 +42,7 @@ def create_app(test_config=None):
 
     @app.route('/login')
     def login():
-        return "Login Page Under Construction"
+        return render_template("login.html")
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
