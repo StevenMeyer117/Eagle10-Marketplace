@@ -19,10 +19,13 @@ def test_successful_login_sets_session_and_redirects(
     client: FlaskClient, connection: Connection,
 ):
     """Correct credentials log in the username and redirect home."""
-    connection.execute(
+    cursor = connection.execute(
         "INSERT INTO User (username, password_hash) VALUES (?, ?);",
         ('loginuser', generate_password_hash('testpassword')),
     )
+
+    user_id = cursor.lastrowid
+
     connection.commit()
     response = client.post('/login', data={
         'username': 'loginuser', 'password': 'testpassword',
@@ -32,7 +35,7 @@ def test_successful_login_sets_session_and_redirects(
     assert response.location.endswith('/')
     with client.session_transaction() as session:
         assert session['is_logged_in'] is True
-        assert session['user_id'] == 'loginuser'
+        assert session['user_id'] == user_id
 
 
 def test_login_rejects_unknown_username(client: FlaskClient):
