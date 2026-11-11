@@ -9,7 +9,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
 from . import db
-from .access_session import get_is_logged_in, get_user_id
+from .access_session import get_is_logged_in, get_user_id, set_is_logged_in, set_user_id
 
 def create_app(test_config=None):
     """ Create and configure the app """
@@ -46,17 +46,25 @@ def create_app(test_config=None):
         if request.method == 'GET':
             return render_template("login.html")
 
+        # retrieve input username and password
         username, password = request.form.get('username', ''), request.form.get('password', '')
+
         # Find the account, then verify its stored password hash.
         cursor: Cursor = db.get_db().cursor()
-        cursor.execute("SELECT password_hash FROM User WHERE username = ?;", (username,))
+
+        # get user_id and password hash for corresponding username if exists
+        cursor.execute("SELECT id, password_hash FROM User WHERE username = ?;",(username,))
+
         user = cursor.fetchone()
+
+        # check if valid
         if user is None or not check_password_hash(user['password_hash'], password):
             return render_template("login.html", error="Invalid username or password.")
 
-        # Keep the signed-in username in the session and return to the homepage.
-        session['is_logged_in'] = True
-        session['user_id'] = username
+        # sign in the user
+        set_is_logged_in(True)
+        set_user_id(user['id'])
+
         return redirect('/')
 
     @app.route('/register', methods=['GET', 'POST'])
