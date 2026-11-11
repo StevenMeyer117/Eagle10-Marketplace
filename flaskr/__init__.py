@@ -4,12 +4,13 @@ import os
 import math
 
 from sqlite3 import Connection, Cursor, IntegrityError
-from flask import Flask, render_template, redirect, request, session
+from flask import Flask, redirect, request, session
 from werkzeug.security import generate_password_hash
 
 from .sell import create_listing
 from . import db
-from .access_session import get_is_logged_in, get_user_id
+from .access_session import get_is_logged_in, get_user_id, set_user_id, set_is_logged_in
+from .utils import render_template_with_banner
 
 def create_app(test_config=None):
     """ Create and configure the app """
@@ -34,40 +35,44 @@ def create_app(test_config=None):
 
     @app.route('/')
     @app.route('/index')
-    def index():
-        return render_template(
+    def index():        
+        return render_template_with_banner(
             "index.html",
-            is_logged_in = get_is_logged_in()
         )
 
     @app.route('/login')
     def login():
+        ### WIP
+        set_is_logged_in(True)
+        set_user_id("1")
+        ### WIP
         return "Login Page Under Construction"
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
+        
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+        
         if request.method == 'GET':
-            return render_template("register.html")
+            return render_template_with_banner("register.html")
 
         username = request.form.get('username', '')
         password = request.form.get('password', '')
 
         if len(username) < 1 or len(username) > 10:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Username must be between 1 and 10 characters."
             )
 
         if not password:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Password must not be empty."
             )
 
         password_hash = generate_password_hash(password)
-
-        connection: Connection = db.get_db()
-        cursor: Cursor = connection.cursor()
 
         try:
             cursor.execute(
@@ -76,12 +81,12 @@ def create_app(test_config=None):
             )
             connection.commit()
         except IntegrityError:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Username already exists. Please choose another username."
             )
 
-        return render_template("successful-registration.html")
+        return render_template_with_banner("successful-registration.html")
 
     @app.route('/purchase')
     def purchase():
@@ -119,7 +124,7 @@ def create_app(test_config=None):
         if sold_textbooks_query_result is not None:
             sold_textbooks = [dict(row) for row in sold_textbooks_query_result]
 
-        return render_template(
+        return render_template_with_banner(
             "purchase.html",
             unsold_textbooks = unsold_textbooks,
             sold_textbooks = sold_textbooks
@@ -164,7 +169,7 @@ def create_app(test_config=None):
 
         current_textbook = dict(current_textbook_query_results)
 
-        return render_template(
+        return render_template_with_banner(
             "payment.html",
             current_textbook=current_textbook
         )
@@ -258,7 +263,7 @@ def create_app(test_config=None):
         cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
         connection.commit()
 
-        return render_template(
+        return render_template_with_banner(
             "successful-transaction.html"
         )
 
@@ -271,7 +276,7 @@ def create_app(test_config=None):
 
         # Display the sell form when the user visits the page
         if request.method == 'GET':
-            return render_template("sell.html")
+            return render_template_with_banner("sell.html")
 
         # Process the form when the user submits a textbook
         if request.method == 'POST':
@@ -308,7 +313,7 @@ def create_app(test_config=None):
                 return "Invalid User ID"
 
             # Show a confirmation page after the listing is successfully added
-            return render_template("sell2.html")
+            return render_template_with_banner("sell2.html")
 
     @app.route('/review', methods=['GET'])
     def review():
@@ -387,7 +392,7 @@ def create_app(test_config=None):
                         dict(row) for row in cursor.fetchall()
                     ]
 
-        return render_template(
+        return render_template_with_banner(
             "review.html",
             user_id=user_id,
             error=error,
