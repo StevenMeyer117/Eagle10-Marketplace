@@ -1,3 +1,5 @@
+{% import 'macros.html' as macros %}
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -9,6 +11,8 @@
 </head>
 
 <body>
+    {{ macros.banner(is_logged_in) }}
+
     {% if is_logged_in == True %}
     <p>&lt;username&gt; is logged in.</p>
     {% endif %}
