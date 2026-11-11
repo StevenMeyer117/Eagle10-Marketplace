@@ -7,7 +7,7 @@
 
     {% if is_logged_in == True %}
     <div class="username-balance-box">
-        <p>&lt;{{ username }}&gt;</p>
+        <p>{{ username }}</p>
         <a href="/add-credits">${{ current_balance }}</a>
     </div>
     {% else %}
