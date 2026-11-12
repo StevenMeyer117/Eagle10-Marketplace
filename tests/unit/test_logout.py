@@ -1,4 +1,7 @@
 def test_logout_clears_session(client):
+    """
+    Verify logout clears the user's login session and redirects home.
+    """
     with client.session_transaction() as session:
         session['is_logged_in'] = True
         session['user_id'] = 1
@@ -14,6 +17,9 @@ def test_logout_clears_session(client):
 
 
 def test_logout_blocks_protected_route(client):
+    """
+    Verify protected routes require login after the user logs out.
+    """
     with client.session_transaction() as session:
         session['is_logged_in'] = True
         session['user_id'] = 1
@@ -27,6 +33,9 @@ def test_logout_blocks_protected_route(client):
 
 
 def test_logout_message_displayed_once(client):
+    """
+    Verify the logout confirmation message is displayed only once.
+    """
     with client.session_transaction() as session:
         session['is_logged_in'] = True
         session['user_id'] = 1

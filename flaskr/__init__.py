@@ -69,6 +69,9 @@ def create_app(test_config=None):
 
     @app.route('/logout')
     def logout():
+        """
+        Log out the current user and clear their session information.
+        """
         set_is_logged_in(False)
         set_user_id(None)
         flash("Logged out.")
