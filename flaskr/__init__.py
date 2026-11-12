@@ -5,11 +5,11 @@ import math
 
 from sqlite3 import Connection, Cursor, IntegrityError
 from flask import Flask, render_template, redirect, request, session
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
 from . import db
-from .access_session import get_is_logged_in, get_user_id
+from .access_session import get_is_logged_in, get_user_id, set_is_logged_in, set_user_id
 
 def create_app(test_config=None):
     """ Create and configure the app """
@@ -40,9 +40,32 @@ def create_app(test_config=None):
             is_logged_in = get_is_logged_in()
         )
 
-    @app.route('/login')
+    @app.route('/login', methods=['GET', 'POST'])
     def login():
-        return "Login Page Under Construction"
+        # Show the form unless credentials were submitted.
+        if request.method == 'GET':
+            return render_template("login.html")
+
+        # retrieve input username and password
+        username, password = request.form.get('username', ''), request.form.get('password', '')
+
+        # Find the account, then verify its stored password hash.
+        cursor: Cursor = db.get_db().cursor()
+
+        # get user_id and password hash for corresponding username if exists
+        cursor.execute("SELECT id, password_hash FROM User WHERE username = ?;",(username,))
+
+        user = cursor.fetchone()
+
+        # check if valid
+        if user is None or not check_password_hash(user['password_hash'], password):
+            return render_template("login.html", error="Invalid username or password.")
+
+        # sign in the user
+        set_is_logged_in(True)
+        set_user_id(user['id'])
+
+        return redirect('/')
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
