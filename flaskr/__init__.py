@@ -106,6 +106,75 @@ def create_app(test_config=None):
 
         return render_template("successful-registration.html")
 
+    @app.route('/add-credits', methods=['GET', 'POST'])
+    def add_credits():
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
+        if request.method == 'GET':
+            return render_template("add-credits.html")
+
+        amount = request.form.get('amount', '')
+        payment_method = request.form.get('payment_method', '')
+
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if not math.isfinite(amount):
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if amount <= 0:
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be greater than zero."
+            )
+
+        if round(amount, 2) != amount:
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must have no more than two decimal places."
+            )
+
+        if payment_method not in ('visa', 'mastercard'):
+            return render_template(
+                "add-credits.html",
+                error="Please select a valid payment method."
+            )
+
+        user_id = get_user_id()
+
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+
+        add_credits_query = """
+        UPDATE User
+        SET credits = ROUND(credits + ?, 2)
+        WHERE id = ?;
+        """
+
+        cursor.execute(add_credits_query, [amount, user_id])
+        connection.commit()
+
+        cursor.execute(
+            "SELECT credits FROM User WHERE id = ?;",
+            [user_id]
+        )
+        updated_balance = cursor.fetchone()[0]
+
+        return render_template(
+            "add-credits.html",
+            success=f"${amount:.2f} successfully added to your account.",
+            balance=updated_balance
+        )
+
     @app.route('/purchase')
     def purchase():
 
