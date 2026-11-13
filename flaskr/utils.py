@@ -29,8 +29,11 @@ def get_username():
     WHERE id = ?
     """
     
-    result = cursor.execute(get_username_query, [user_id])
-    username = result.fetchone()[0]
+    try:
+        result = cursor.execute(get_username_query, [user_id])
+        username = result.fetchone()[0]
+    except:
+        username = ""
     
     return username
 
@@ -49,10 +52,13 @@ def get_current_balance():
     FROM User
     WHERE id = ?
     """
-    
-    result = cursor.execute(get_credits_query, [user_id])
-    credits = result.fetchone()[0]
-    credits = float(credits)
-    credits = f"{credits:.2f}"
+
+    try:
+        result = cursor.execute(get_credits_query, [user_id])
+        credits = result.fetchone()[0]
+        credits = float(credits)
+        credits = f"{credits:.2f}"
+    except:
+        credits = ""
     
     return credits
