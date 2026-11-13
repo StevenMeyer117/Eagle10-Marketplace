@@ -42,10 +42,6 @@ def create_app(test_config=None):
 
     @app.route('/login')
     def login():
-        ### WIP
-        set_is_logged_in(True)
-        set_user_id("1")
-        ### WIP
         return "Login Page Under Construction"
 
     @app.route('/register', methods=['GET', 'POST'])
