@@ -35,7 +35,7 @@ def create_app(test_config=None):
 
     @app.route('/')
     @app.route('/index')
-    def index():        
+    def index():
         return render_template_with_banner(
             "index.html",
         )
@@ -50,10 +50,10 @@ def create_app(test_config=None):
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
-        
+
         connection: Connection = db.get_db()
         cursor: Cursor = connection.cursor()
-        
+
         if request.method == 'GET':
             return render_template_with_banner("register.html")
 
