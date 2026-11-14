@@ -44,7 +44,7 @@ def create_app(test_config=None):
     def login():
         # Show the form unless credentials were submitted.
         if request.method == 'GET':
-            return render_template("login.html")
+            return render_template_with_banner("login.html")
 
         # retrieve input username and password
         username, password = request.form.get('username', ''), request.form.get('password', '')
@@ -59,7 +59,7 @@ def create_app(test_config=None):
 
         # check if valid
         if user is None or not check_password_hash(user['password_hash'], password):
-            return render_template("login.html", error="Invalid username or password.")
+            return render_template_with_banner("login.html", error="Invalid username or password.")
 
         # sign in the user
         set_is_logged_in(True)
@@ -113,7 +113,7 @@ def create_app(test_config=None):
             return redirect('/login')
 
         if request.method == 'GET':
-            return render_template("add-credits.html")
+            return render_template_with_banner("add-credits.html")
 
         amount = request.form.get('amount', '')
         payment_method = request.form.get('payment_method', '')
@@ -121,31 +121,31 @@ def create_app(test_config=None):
         try:
             amount = float(amount)
         except (TypeError, ValueError):
-            return render_template(
+            return render_template_with_banner(
                 "add-credits.html",
                 error="Credit amount must be a valid number."
             )
 
         if not math.isfinite(amount):
-            return render_template(
+            return render_template_with_banner(
                 "add-credits.html",
                 error="Credit amount must be a valid number."
             )
 
         if amount <= 0:
-            return render_template(
+            return render_template_with_banner(
                 "add-credits.html",
                 error="Credit amount must be greater than zero."
             )
 
         if round(amount, 2) != amount:
-            return render_template(
+            return render_template_with_banner(
                 "add-credits.html",
                 error="Credit amount must have no more than two decimal places."
             )
 
         if payment_method not in ('visa', 'mastercard'):
-            return render_template(
+            return render_template_with_banner(
                 "add-credits.html",
                 error="Please select a valid payment method."
             )
@@ -170,7 +170,7 @@ def create_app(test_config=None):
         )
         updated_balance = cursor.fetchone()[0]
 
-        return render_template(
+        return render_template_with_banner(
             "add-credits.html",
             success=f"${amount:.2f} successfully added to your account.",
             balance=updated_balance

@@ -14,8 +14,6 @@
     {{ macros.banner(is_logged_in, username, current_balance) }}
     <h1>Review Your Orders</h1>
 
-    <a href="{{ url_for('index') }}">Back to Homepage</a>
-
     {% if error %}
     <p>{{ error }}</p>
 
