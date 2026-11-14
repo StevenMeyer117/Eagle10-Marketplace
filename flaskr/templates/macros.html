@@ -1,0 +1,17 @@
+{% macro banner(is_logged_in, username, current_balance) %}
+<div class="banner">
+    <a href="/">
+        <img src="{{ url_for('static', filename='images/home_icon.png') }}">
+    </a>
+    <p>Used Textbook Marketplace</p>
+
+    {% if is_logged_in == True %}
+    <div class="username-balance-box">
+        <p>{{ username }}</p>
+        <a href="/add-credits">${{ current_balance }}</a>
+    </div>
+    {% else %}
+    <a href="/login">Login</a>
+    {% endif %}
+</div>
+{% endmacro %}
