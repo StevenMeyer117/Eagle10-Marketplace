@@ -5,7 +5,7 @@ import math
 
 from sqlite3 import Connection, Cursor, IntegrityError
 from flask import Flask, redirect, request, session
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
 from . import db
@@ -40,9 +40,32 @@ def create_app(test_config=None):
             "index.html",
         )
 
-    @app.route('/login')
+    @app.route('/login', methods=['GET', 'POST'])
     def login():
-        return "Login Page Under Construction"
+        # Show the form unless credentials were submitted.
+        if request.method == 'GET':
+            return render_template("login.html")
+
+        # retrieve input username and password
+        username, password = request.form.get('username', ''), request.form.get('password', '')
+
+        # Find the account, then verify its stored password hash.
+        cursor: Cursor = db.get_db().cursor()
+
+        # get user_id and password hash for corresponding username if exists
+        cursor.execute("SELECT id, password_hash FROM User WHERE username = ?;",(username,))
+
+        user = cursor.fetchone()
+
+        # check if valid
+        if user is None or not check_password_hash(user['password_hash'], password):
+            return render_template("login.html", error="Invalid username or password.")
+
+        # sign in the user
+        set_is_logged_in(True)
+        set_user_id(user['id'])
+
+        return redirect('/')
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
@@ -83,6 +106,75 @@ def create_app(test_config=None):
             )
 
         return render_template_with_banner("successful-registration.html")
+
+    @app.route('/add-credits', methods=['GET', 'POST'])
+    def add_credits():
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
+        if request.method == 'GET':
+            return render_template("add-credits.html")
+
+        amount = request.form.get('amount', '')
+        payment_method = request.form.get('payment_method', '')
+
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if not math.isfinite(amount):
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if amount <= 0:
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must be greater than zero."
+            )
+
+        if round(amount, 2) != amount:
+            return render_template(
+                "add-credits.html",
+                error="Credit amount must have no more than two decimal places."
+            )
+
+        if payment_method not in ('visa', 'mastercard'):
+            return render_template(
+                "add-credits.html",
+                error="Please select a valid payment method."
+            )
+
+        user_id = get_user_id()
+
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+
+        add_credits_query = """
+        UPDATE User
+        SET credits = ROUND(credits + ?, 2)
+        WHERE id = ?;
+        """
+
+        cursor.execute(add_credits_query, [amount, user_id])
+        connection.commit()
+
+        cursor.execute(
+            "SELECT credits FROM User WHERE id = ?;",
+            [user_id]
+        )
+        updated_balance = cursor.fetchone()[0]
+
+        return render_template(
+            "add-credits.html",
+            success=f"${amount:.2f} successfully added to your account.",
+            balance=updated_balance
+        )
 
     @app.route('/purchase')
     def purchase():
