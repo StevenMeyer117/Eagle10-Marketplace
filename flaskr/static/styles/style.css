@@ -8,16 +8,21 @@ body {
 }
 
 .banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
     background-color: white;
     border: 1px solid black;
 }
 
+.banner-item {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
 .banner img {
-    width: 20px;
-    height: 20px;
+    width: 40px;
+    height: 40px;
 }
 
 .username-balance-box {
@@ -29,4 +34,29 @@ body {
 
 .username-balance-box p {
     margin: 0;
+}
+
+.link-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    column-gap: 10px;
+    padding: 5px 0 5px 0;
+}
+
+.textbooks-for-sale {
+    text-align: center;
+}
+
+.textbooks-for-sale hr {
+    width: 300px;
+}
+
+.textbooks-for-sale form {
+    padding: 10px;
+}
+
+.right-banner {
+    column-gap: 15px;
 }

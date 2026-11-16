@@ -33,13 +33,6 @@ def create_app(test_config=None):
 
     db.init_app(app)
 
-    @app.route('/')
-    @app.route('/index')
-    def index():
-        return render_template_with_banner(
-            "index.html",
-        )
-
     @app.route('/login', methods=['GET', 'POST'])
     def login():
         # Show the form unless credentials were submitted.
@@ -187,6 +180,8 @@ def create_app(test_config=None):
             balance=updated_balance
         )
 
+    @app.route('/')
+    @app.route('/index')
     @app.route('/purchase')
     def purchase():
 

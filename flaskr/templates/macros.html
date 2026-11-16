@@ -1,17 +1,36 @@
 {% macro banner(is_logged_in, username, current_balance) %}
 <div class="banner">
-    <a href="/">
-        <img src="{{ url_for('static', filename='images/home_icon.png') }}">
-    </a>
-    <p>Used Textbook Marketplace</p>
+    <div class="banner-item">
+        <a href="/">
+            <img src="{{ url_for('static', filename='images/home_icon.png') }}">
+        </a>
+    </div>
+    <div class="banner-item">
+        <h1>Used Textbook Marketplace</h1>
+    </div>
 
     {% if is_logged_in == True %}
-    <div class="username-balance-box">
-        <p>{{ username }}</p>
-        <a href="/add-credits">${{ current_balance }}</a>
+    <div class="banner-item right-banner">
+        <div class="username-balance-box">
+            <p>{{ username }}</p>
+            <a href="/logout">Logout</a>
+        </div>
+        <div class="username-balance-box">
+            <p>Credits</p>
+            <a href="/add-credits">${{ current_balance }}</a>
+        </div>
     </div>
     {% else %}
-    <a href="/login">Login</a>
+    <div>
+        <a href="/login">Login</a>
+    </div>
     {% endif %}
 </div>
+{% if is_logged_in == True %}
+<div class="link-row">
+    <a href="{{ url_for('purchase') }}">Purchase a textbook</a> |
+    <a href="{{ url_for('review') }}">Review your orders</a> | 
+    <a href="{{ url_for('sell') }}">Sell a textbook</a>
+</div>
+{% endif %}
 {% endmacro %}

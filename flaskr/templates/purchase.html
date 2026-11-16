@@ -10,26 +10,38 @@
 </head>
 <body>
     {{ macros.banner(is_logged_in, username, current_balance) }}
-    <h1>Purchase a used textbook</h1>
 
     <!-- Show current unsold textbooks -->
-    <h2>For Sale:</h2>
-    <hr>
-    {% for textbook in unsold_textbooks %}
-    <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
-    <form action="/payment">
-        <button type="submit">Buy this book</button>
-        <input type="hidden" value="{{ textbook.id }}" name="textbook-id">
-    </form>
-    <hr>
-    {% endfor %}
+    <div class="textbooks-for-sale">
 
-    <h2><b>Sold Out!</b></h2>
-    {% for textbook in sold_textbooks %}
-    <div class="sold-textbook-listing">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <h2>Purchase a used textbook</h2>
+
+        <h3>For Sale:</h3>
+        <hr>
+        {% for textbook in unsold_textbooks %}
         <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
+        <form action="/payment">
+            <button type="submit">Buy this book</button>
+            <input type="hidden" value="{{ textbook.id }}" name="textbook-id">
+        </form>
+        <hr>
+        {% endfor %}
+
+        <h3>Sold Out!</h3>
+        {% for textbook in sold_textbooks %}
+        <div class="sold-textbook-listing">
+            <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
+        </div>
+        {% endfor %}
     </div>
-    {% endfor %}
     
 </body>
 </html>
