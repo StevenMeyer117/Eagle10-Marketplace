@@ -4,7 +4,7 @@ import os
 import math
 
 from sqlite3 import Connection, Cursor, IntegrityError
-from flask import Flask, redirect, request, session
+from flask import Flask, render_template, redirect, request, session, flash
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
@@ -64,6 +64,17 @@ def create_app(test_config=None):
         # sign in the user
         set_is_logged_in(True)
         set_user_id(user['id'])
+
+        return redirect('/')
+
+    @app.route('/logout')
+    def logout():
+        """
+        Log out the current user and clear their session information.
+        """
+        set_is_logged_in(False)
+        set_user_id(None)
+        flash("Logged out.")
 
         return redirect('/')
 
