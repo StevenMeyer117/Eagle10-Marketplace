@@ -9,7 +9,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .sell import create_listing
 from . import db
-from .access_session import get_is_logged_in, get_user_id, set_is_logged_in, set_user_id
+from .access_session import get_is_logged_in, get_user_id, set_user_id, set_is_logged_in
+from .utils import render_template_with_banner
 
 def create_app(test_config=None):
     """ Create and configure the app """
@@ -35,16 +36,15 @@ def create_app(test_config=None):
     @app.route('/')
     @app.route('/index')
     def index():
-        return render_template(
+        return render_template_with_banner(
             "index.html",
-            is_logged_in = get_is_logged_in()
         )
 
     @app.route('/login', methods=['GET', 'POST'])
     def login():
         # Show the form unless credentials were submitted.
         if request.method == 'GET':
-            return render_template("login.html")
+            return render_template_with_banner("login.html")
 
         # retrieve input username and password
         username, password = request.form.get('username', ''), request.form.get('password', '')
@@ -59,7 +59,7 @@ def create_app(test_config=None):
 
         # check if valid
         if user is None or not check_password_hash(user['password_hash'], password):
-            return render_template("login.html", error="Invalid username or password.")
+            return render_template_with_banner("login.html", error="Invalid username or password.")
 
         # sign in the user
         set_is_logged_in(True)
@@ -80,28 +80,29 @@ def create_app(test_config=None):
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
+
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+
         if request.method == 'GET':
-            return render_template("register.html")
+            return render_template_with_banner("register.html")
 
         username = request.form.get('username', '')
         password = request.form.get('password', '')
 
         if len(username) < 1 or len(username) > 10:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Username must be between 1 and 10 characters."
             )
 
         if not password:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Password must not be empty."
             )
 
         password_hash = generate_password_hash(password)
-
-        connection: Connection = db.get_db()
-        cursor: Cursor = connection.cursor()
 
         try:
             cursor.execute(
@@ -110,12 +111,81 @@ def create_app(test_config=None):
             )
             connection.commit()
         except IntegrityError:
-            return render_template(
+            return render_template_with_banner(
                 "register.html",
                 error="Username already exists. Please choose another username."
             )
 
-        return render_template("successful-registration.html")
+        return render_template_with_banner("successful-registration.html")
+
+    @app.route('/add-credits', methods=['GET', 'POST'])
+    def add_credits():
+        if get_is_logged_in() is False:
+            return redirect('/login')
+
+        if request.method == 'GET':
+            return render_template_with_banner("add-credits.html")
+
+        amount = request.form.get('amount', '')
+        payment_method = request.form.get('payment_method', '')
+
+        try:
+            amount = float(amount)
+        except (TypeError, ValueError):
+            return render_template_with_banner(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if not math.isfinite(amount):
+            return render_template_with_banner(
+                "add-credits.html",
+                error="Credit amount must be a valid number."
+            )
+
+        if amount <= 0:
+            return render_template_with_banner(
+                "add-credits.html",
+                error="Credit amount must be greater than zero."
+            )
+
+        if round(amount, 2) != amount:
+            return render_template_with_banner(
+                "add-credits.html",
+                error="Credit amount must have no more than two decimal places."
+            )
+
+        if payment_method not in ('visa', 'mastercard'):
+            return render_template_with_banner(
+                "add-credits.html",
+                error="Please select a valid payment method."
+            )
+
+        user_id = get_user_id()
+
+        connection: Connection = db.get_db()
+        cursor: Cursor = connection.cursor()
+
+        add_credits_query = """
+        UPDATE User
+        SET credits = ROUND(credits + ?, 2)
+        WHERE id = ?;
+        """
+
+        cursor.execute(add_credits_query, [amount, user_id])
+        connection.commit()
+
+        cursor.execute(
+            "SELECT credits FROM User WHERE id = ?;",
+            [user_id]
+        )
+        updated_balance = cursor.fetchone()[0]
+
+        return render_template_with_banner(
+            "add-credits.html",
+            success=f"${amount:.2f} successfully added to your account.",
+            balance=updated_balance
+        )
 
     @app.route('/purchase')
     def purchase():
@@ -153,7 +223,7 @@ def create_app(test_config=None):
         if sold_textbooks_query_result is not None:
             sold_textbooks = [dict(row) for row in sold_textbooks_query_result]
 
-        return render_template(
+        return render_template_with_banner(
             "purchase.html",
             unsold_textbooks = unsold_textbooks,
             sold_textbooks = sold_textbooks
@@ -198,7 +268,7 @@ def create_app(test_config=None):
 
         current_textbook = dict(current_textbook_query_results)
 
-        return render_template(
+        return render_template_with_banner(
             "payment.html",
             current_textbook=current_textbook
         )
@@ -292,7 +362,7 @@ def create_app(test_config=None):
         cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
         connection.commit()
 
-        return render_template(
+        return render_template_with_banner(
             "successful-transaction.html"
         )
 
@@ -305,7 +375,7 @@ def create_app(test_config=None):
 
         # Display the sell form when the user visits the page
         if request.method == 'GET':
-            return render_template("sell.html")
+            return render_template_with_banner("sell.html")
 
         # Process the form when the user submits a textbook
         if request.method == 'POST':
@@ -342,7 +412,7 @@ def create_app(test_config=None):
                 return "Invalid User ID"
 
             # Show a confirmation page after the listing is successfully added
-            return render_template("sell2.html")
+            return render_template_with_banner("sell2.html")
 
     @app.route('/review', methods=['GET'])
     def review():
@@ -421,7 +491,7 @@ def create_app(test_config=None):
                         dict(row) for row in cursor.fetchall()
                     ]
 
-        return render_template(
+        return render_template_with_banner(
             "review.html",
             user_id=user_id,
             error=error,
