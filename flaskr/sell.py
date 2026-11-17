@@ -5,8 +5,11 @@ def create_listing(connection, seller_id, title, cost):
     Create a textbook listing for an existing seller.
 
     Return True if the listing is created and False if the seller
-    does not exist.
+    does not exist or the cost is less than $0.01.
     """
+    if cost < 0.01:
+        return False
+
     cursor = connection.cursor()
 
     select_user_query = """
