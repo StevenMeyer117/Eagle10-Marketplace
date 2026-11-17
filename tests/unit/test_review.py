@@ -14,8 +14,8 @@ def test_review_page_get_response(client: FlaskClient):
     response: Response = client.get('/review')
 
     assert response.status_code == 200
-    assert b'Purchases for User' not in response.data
-    assert b'Listings for User' not in response.data
+    assert b'Your Purchases' not in response.data
+    assert b'Your Listings' not in response.data
 
 
 def test_review_page_post_response(client: FlaskClient):
@@ -44,8 +44,8 @@ def test_review_page_with_invalid_user_id(
 
     assert response.status_code == 200
     assert expected_message.encode() in response.data
-    assert b'Purchases for User' not in response.data
-    assert b'Listings for User' not in response.data
+    assert b'Your Purchases' not in response.data
+    assert b'Your Listings' not in response.data
 
 
 def test_review_page_with_no_purchases_or_listings(
@@ -61,8 +61,8 @@ def test_review_page_with_no_purchases_or_listings(
     response: Response = client.get('/review')
 
     assert response.status_code == 200
-    assert f'Purchases for User {user_id}'.encode() in response.data
-    assert f'Listings for User {user_id}'.encode() in response.data
+    assert f'Your Purchases'.encode() in response.data
+    assert f'Your Listings'.encode() in response.data
     assert b'This user has no purchases.' in response.data
     assert b'This user has no listed items.' in response.data
 
