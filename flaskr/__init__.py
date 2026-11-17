@@ -42,6 +42,10 @@ def create_app(test_config=None):
 
     @app.route('/login', methods=['GET', 'POST'])
     def login():
+        if get_is_logged_in() is True:
+            flash("Cannot login or register when logged in!", "alert")
+            return redirect('/')
+
         # Show the form unless credentials were submitted.
         if request.method == 'GET':
             return render_template_with_banner("login.html")
@@ -80,6 +84,9 @@ def create_app(test_config=None):
 
     @app.route('/register', methods=['GET', 'POST'])
     def register():
+        if get_is_logged_in() is True:
+            flash("Cannot login or register when logged in!", "alert")
+            return redirect('/')
 
         connection: Connection = db.get_db()
         cursor: Cursor = connection.cursor()
