@@ -34,7 +34,8 @@ jobs:
         id: churn
         shell: bash
         run: |
-          output=$(python3 .github/gitcodechurn.py after="2026-08-21" before="2026-12-30" author="" dir=.)
+          echo pwd
+          output=$(.venv/bin/python .github/gitcodechurn.py after="2026-08-21" before="2026-12-30" author="" dir=.)
           printf '%s\n' "$output"
           churn=$(printf '%s\n' "$output" | sed -nE 's/^[[:space:]]*churn:[[:space:]]*(-?[0-9]+).*$/\1/p' | head -n 1)
           if [[ ! "$churn" =~ ^-?[0-9]+$ ]]; then
@@ -47,6 +48,11 @@ jobs:
         id: source-branch
         run: echo "name=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
 
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
+
       - name: Append churn metric to metrics JSON
         run: |
           .venv/ ./helper-scripts/append_to_metrics_json.py \
@@ -54,11 +60,6 @@ jobs:
             "Design"  \
             "Code-Churn" \
             "${{ steps.churn.outputs.value }}"
-
-      - name: Checkout metrics branch
-        uses: actions/checkout@v4
-        with:
-          ref: metrics
 
       - name: Commit and push metrics update
         run: |
