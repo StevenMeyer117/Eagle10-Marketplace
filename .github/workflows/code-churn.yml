@@ -47,18 +47,18 @@ jobs:
         id: source-branch
         run: echo "name=${GITHUB_REF#refs/heads/}" >> "$GITHUB_OUTPUT"
 
-      - name: Checkout metrics branch
-        uses: actions/checkout@v4
-        with:
-          ref: metrics
-
       - name: Append churn metric to metrics JSON
         run: |
-          python3 ./helper-scripts/append_to_metrics_json.py \
+          .venv/ ./helper-scripts/append_to_metrics_json.py \
             "${{ steps.source-branch.outputs.name }}" \
             "Design"  \
             "Code-Churn" \
             "${{ steps.churn.outputs.value }}"
+
+      - name: Checkout metrics branch
+        uses: actions/checkout@v4
+        with:
+          ref: metrics
 
       - name: Commit and push metrics update
         run: |
