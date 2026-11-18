@@ -34,7 +34,7 @@ jobs:
         id: churn
         shell: bash
         run: |
-          echo pwd
+          pwd
           output=$(.venv/bin/python .github/gitcodechurn.py after="2026-08-21" before="2026-12-30" author="" dir=.)
           printf '%s\n' "$output"
           churn=$(printf '%s\n' "$output" | sed -nE 's/^[[:space:]]*churn:[[:space:]]*(-?[0-9]+).*$/\1/p' | head -n 1)
@@ -55,7 +55,7 @@ jobs:
 
       - name: Append churn metric to metrics JSON
         run: |
-          .venv/ ./helper-scripts/append_to_metrics_json.py \
+          python3 ./helper-scripts/append_to_metrics_json.py \
             "${{ steps.source-branch.outputs.name }}" \
             "Design"  \
             "Code-Churn" \
