@@ -36,6 +36,12 @@ body {
     margin: 0;
 }
 
+.login-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .link-row {
     display: flex;
     flex-direction: row;
