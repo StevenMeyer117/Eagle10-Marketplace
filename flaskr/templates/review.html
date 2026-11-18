@@ -12,13 +12,13 @@
 
 <body>
     {{ macros.banner(is_logged_in, username, current_balance) }}
-    <h1>Review Your Orders</h1>
+    <h2>Review Your Orders</h2>
 
     {% if error %}
     <p>{{ error }}</p>
 
     {% elif user_id is not none %}
-    <h2>Purchases for User {{ user_id }}</h2>
+    <h2>Your Purchases</h2>
     {% if purchases %}
     <table>
         <thead>
@@ -45,7 +45,7 @@
     <p>This user has no purchases.</p>
     {% endif %}
 
-    <h2>Listings for User {{ user_id }}</h2>
+    <h2>Your Listings</h2>
     {% if textbooks %}
     <table>
         <thead>

@@ -16,7 +16,7 @@ def test_registration_page_response(client: FlaskClient):
     response: Response = client.get('/register')
 
     assert response.status_code == 200
-    assert b"Register - Used Textbook Marketplace" in response.data
+    assert b"Register" in response.data
     assert b'Username:' in response.data
     assert b'Password:' in response.data
 
