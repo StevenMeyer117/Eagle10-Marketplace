@@ -401,6 +401,9 @@ def create_app(test_config=None):
             if not math.isfinite(cost):
                 return "Invalid cost"
 
+            if cost < 0.01:
+                return "Cost must be at least $0.01"
+
             connection: Connection = db.get_db()
 
             listing_created = create_listing(
