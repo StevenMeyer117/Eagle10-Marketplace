@@ -48,11 +48,11 @@ jobs:
           const test_pass_rate = process.env.TESTPASSRATE || 'unavailable';
           const cyc_complexity = process.env.CYCCOMPLEXITY || 'unavailable';
 
-          const summary = `# Metrics (On PR)
-
-          * Code Coverage: ${coverage}%
-          * Test Pass Rate: ${test_pass_rate}%
-          * Cyclomatic Complexity: ${cyc_complexity}`;
+          const summary = `| Metrics | Value |
+          |-|-|
+          | Code Coverage: | ${coverage}% |
+          | Test Pass Rate: | ${test_pass_rate}% |
+          | Cyclomatic Complexity: | ${cyc_complexity} |`;
       
           github.rest.issues.createComment({
             issue_number: context.issue.number,
