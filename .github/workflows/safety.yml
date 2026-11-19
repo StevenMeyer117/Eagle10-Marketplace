@@ -1,11 +1,11 @@
 name: Run Safety
 
 on:
-  # pull_request:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - requirements.txt
+  pull_request:
+    branches:
+      - main
+    paths:
+      - requirements.txt
 
 jobs:
   safety:

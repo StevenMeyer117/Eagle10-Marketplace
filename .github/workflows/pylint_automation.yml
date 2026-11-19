@@ -1,15 +1,17 @@
 name: Run Pylint
 
 on:
-  # pull_request:
-  #   branches:
-  #     - main
-  #   paths:
-  #     - '**.py'
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      metric-value:
+        description: "The value being appended to the metrics json"
+        value: ${{ jobs.pylint.outputs.metric-value }}
 
 jobs:
   pylint:
+    outputs:
+      metric-value: ${{ steps.extract-pylint-score.outputs.pylint_score }}
     runs-on: self-hosted
     permissions:
       contents: write
