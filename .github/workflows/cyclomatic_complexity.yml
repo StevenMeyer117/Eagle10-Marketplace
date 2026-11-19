@@ -1,13 +1,17 @@
 name: Cyclomatic Complexity Metric
 
 on:
-  # pull_request:
-  #   branches:
-  #     - main
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      metric-value:
+        description: "The value being appended to the metrics json"
+        value: ${{ jobs.calculate-cyclomatic-complexity.outputs.metric-value }}
 
 jobs:
   calculate-cyclomatic-complexity:
+    outputs:
+      metric-value: ${{ steps.extract-cyclomatic-complexity.outputs.cc_average }}
     runs-on: self-hosted
     steps:
 
@@ -95,19 +99,3 @@ jobs:
         git push
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    # Comment on PR
-    - name: Comment on PR
-      if: ${{ github.event_name == 'pull_request' && always() }}
-      continue-on-error: true
-      uses: actions/github-script@v7
-      with:
-        script: |
-          const summary = 'Average Cyclomatic Complexity: ${{ steps.extract-cyclomatic-complexity.outputs.cc_average }}';
-
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: summary
-          });

@@ -22,11 +22,15 @@ jobs:
   
   test-pass-rate:
     uses: ./.github/workflows/test_pass_rate.yml
+  
+  cyclomatic-complexity:
+    uses: ./.github/workflows/cyclomatic_complexity.yml
 
   comment-on-pr:
     needs: 
     - code-coverage
     - test-pass-rate
+    - cyclomatic-complexity
     runs-on: self-hosted
     steps:
     # Comment on PR
@@ -35,14 +39,19 @@ jobs:
       env:
         COVERAGE: ${{ needs.code-coverage.outputs.metric-value }}
         TESTPASSRATE: ${{ needs.test-pass-rate.outputs.metric-value }}
+        CYCCOMPLEXITY: ${{ needs.cyclomatic-complexity.outputs.metric-value }}
       uses: actions/github-script@v7
       with:
         script: |
           const coverage = process.env.COVERAGE || 'unavailable';
           const test_pass_rate = process.env.TESTPASSRATE || 'unavailable';
-          const summary = `Metrics
-          Code Coverage: ${coverage}%
-          Test Pass Rate: ${test_pass_rate}%`;
+          const cyc_complexity = process.env.CYCCOMPLEXITY || 'unavailable';
+
+          const summary = `# Metrics (On PR)
+
+          * Code Coverage: ${coverage}%
+          * Test Pass Rate: ${test_pass_rate}%
+          * Cyclomatic Complexity: ${cyc_complexity}`;
       
           github.rest.issues.createComment({
             issue_number: context.issue.number,
