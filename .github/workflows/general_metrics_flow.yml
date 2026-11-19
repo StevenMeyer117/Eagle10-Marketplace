@@ -33,7 +33,7 @@ jobs:
     uses: ./.github/workflows/robustness_failure_rate.yml
   
   pylint:
-    uses: ./.github/workflows/pyliny_automation.yml
+    uses: ./.github/workflows/pylint_automation.yml
 
   comment-on-pr:
     needs:
