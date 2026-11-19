@@ -18,6 +18,10 @@ jobs:
     runs-on: self-hosted
     steps:
 
+    # checkout the current code
+    - name: Checkout code
+      uses: actions/checkout@v4
+
     - name: Setup Python, venv, & Reqs
       uses: ./.github/actions/setup-python
 

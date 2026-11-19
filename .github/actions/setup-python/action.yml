@@ -3,10 +3,6 @@ description: 'Sets up venv, python, and requirements'
 runs:
   using: "composite"
   steps:
-    # checkout the current code
-    - name: Checkout code
-      uses: actions/checkout@v4
-
     # Create a virtual environment
     - name: Create venv
       run: |
