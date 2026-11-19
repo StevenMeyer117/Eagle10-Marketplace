@@ -9,10 +9,17 @@ on:
   #   branches:
   #   - main
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      metric-value:
+        description: "The value being appended to the metrics json"
+        value: ${{ jobs.calculate-metric.outputs.metric-value}}
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   calculate-test-pass-rate:
+    outputs:
+      metric-value: ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
     runs-on: self-hosted
     steps:
     
@@ -20,18 +27,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
+    - name: Setup Python, venv, & Reqs
+      uses: ./.github/actions/setup-python
 
     # Run tests
     - name: Run Pytest
@@ -98,19 +95,10 @@ jobs:
         git push
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    # Comment on PR
-    - name: Comment on PR
-      if: ${{ github.event_name == 'pull_request' && always() }}
-      continue-on-error: true
-      uses: actions/github-script@v7
-      with:
-        script: |
-          const summary = 'Test Pass Rate %: ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}';
       
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: summary
-          });
+      - name: Log Metric
+      uses: ./.github/actions/append-metric
+      with:
+        metric-category: "Process-Delivery"
+        metric-name: "Test-Pass-Rate"
+        metric-value: ${{ steps.extract-test-pass-rate.outputs.test_pass_rate }}
