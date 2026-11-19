@@ -19,7 +19,7 @@ jobs:
     steps:
 
     - name: Setup Python, venv, & Reqs
-      uses: ./.github/actions/hello-world-composite-action
+      uses: ./.github/actions/setup-python
 
     # Run code coverage
     - name: Calculate code coverage
