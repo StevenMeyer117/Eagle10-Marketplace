@@ -1,0 +1,66 @@
+name: 'Append Metric'
+description: 'Appends metric to JSON'
+
+inputs:
+  metric-category:
+    description: Category of Metric being added
+    required: true
+  
+  metric-name:
+    description: Name of Metric being added
+    required: true
+  
+  metric-value:
+    description: Value of Metric being added
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    # Save branch name for metrics record
+    - name: Save Branch Name
+      shell: bash
+      env:
+        BRANCH_NAME: ${{ github.ref }}
+      id: save-branch-name
+      run: echo "branch_name=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
+
+    # Checkout metrics branch
+    - name: Checkout metrics branch
+      uses: actions/checkout@v4
+      with:
+        ref: metrics
+        token: ${{ github.token }}
+    
+    - name: Setup Python, venv, & Reqs
+      uses: ./.github/actions/setup-python
+
+    # append output as a record
+    - name: Append Metric Record
+      shell: bash
+      env:
+        BRANCH_NAME: ${{ steps.save-branch-name.outputs.branch_name }}
+        METRIC_CATEGORY: ${{ inputs.metric-category }}
+        METRIC_NAME: ${{ inputs.metric-name }}
+        METRIC_VALUE: ${{ inputs.metric-value }}
+      run: |
+        .venv/bin/python ./helper-scripts/append_to_metrics_json.py \
+        "$BRANCH_NAME" "$METRIC_CATEGORY" "$METRIC_NAME" "$METRIC_VALUE"
+
+    # upload metrics json artifact
+    - name: Upload JSON Metrics Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: current-metrics-json
+        path: ./metrics/metrics.json
+    
+    - name: Commit and push changes
+      shell: bash
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add .
+        git commit -m "Updated metrics json file" || echo "No changes to commit"
+        git push
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
