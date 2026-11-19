@@ -3,14 +3,17 @@ name: Robustness Failure Rate Metric
 # Controls when the action will run. Workflow runs when manually triggered using the UI
 # or API.
 on:
-  # pull_request:
-  #   branches:
-  #   - main
   workflow_dispatch:
-
+  workflow_call:
+    outputs:
+      metric-value:
+        description: "The value being appended to the metrics json"
+        value: ${{ jobs.calculate-robustness-failure-rate.outputs.metric-value }}
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   calculate-robustness-failure-rate:
+    outputs:
+      metric-value: ${{ steps.extract-robustness-failure-rate.outputs.robustness_failure_rate }}
     runs-on: self-hosted
     steps:
 
@@ -96,19 +99,3 @@ jobs:
         git push
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    # Comment on PR
-    - name: Comment on PR
-      if: ${{ github.event_name == 'pull_request' && always() }}
-      continue-on-error: true
-      uses: actions/github-script@v7
-      with:
-        script: |
-          const summary = 'Robustness Failure Rate: ${{ steps.extract-robustness-failure-rate.outputs.robustness_failure_rate }}';
-
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: summary
-          });
