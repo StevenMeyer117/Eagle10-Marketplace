@@ -32,6 +32,7 @@ jobs:
     - test-pass-rate
     - cyclomatic-complexity
     runs-on: self-hosted
+    if: ${{ always() }}
     steps:
     # Comment on PR
     - name: Comment on PR
