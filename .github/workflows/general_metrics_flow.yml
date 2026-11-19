@@ -1,0 +1,25 @@
+name: General Metrics Flow
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      job-name:
+        default: 0
+        type: number
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  checkout-branch:
+    runs-on: self-hosted
+    steps:
+
+      - name: Checkout source branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: '0'
