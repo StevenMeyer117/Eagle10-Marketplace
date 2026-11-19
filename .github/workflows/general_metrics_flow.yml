@@ -34,12 +34,12 @@ jobs:
       if: ${{ github.event_name == 'pull_request' && always() }}
       env:
         COVERAGE: ${{ needs.code-coverage.outputs.metric-value }}
-        TEST-PASS-RATE: ${{ needs.test-pass-rate.outputs.metric-value }}
+        TESTPASSRATE: ${{ needs.test-pass-rate.outputs.metric-value }}
       uses: actions/github-script@v7
       with:
         script: |
           const coverage = process.env.COVERAGE || 'unavailable';
-          const test_pass_rate = process.env.TEST-PASS-RATE || 'unavailable';
+          const test_pass_rate = process.env.TESTPASSRATE || 'unavailable';
           const summary = `Metrics
           Code Coverage: ${coverage}%
           Test Pass Rate: ${test_pass_rate}%`;
