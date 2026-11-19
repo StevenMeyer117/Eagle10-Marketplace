@@ -5,9 +5,6 @@ name: Code Coverage Metric
 on:
   schedule:
     - cron: '0 0 * * 0'
-  pull_request:
-    branches:
-    - main
   workflow_dispatch:
   workflow_call:
     outputs:
@@ -56,19 +53,3 @@ jobs:
         metric-category: "Testing"
         metric-name: "Code-Coverage"
         metric-value: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
-
-    # Comment on PR
-    - name: Comment on PR
-      if: ${{ github.event_name == 'pull_request' && always() }}
-      continue-on-error: true
-      uses: actions/github-script@v7
-      with:
-        script: |
-          const summary = 'Code Coverage %: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}';
-      
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: summary
-          });

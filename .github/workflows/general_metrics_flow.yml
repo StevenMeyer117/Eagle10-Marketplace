@@ -15,11 +15,28 @@ permissions:
   contents: write
 
 jobs:
-  checkout-branch:
+  code-coverage:
+    uses: ./.github/workflows/code-coverage.yml
+
+  comment-on-pr:
+    needs: code-coverage
     runs-on: self-hosted
     steps:
-
-      - name: Checkout source branch
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: '0'
+    # Comment on PR
+    - name: Comment on PR
+      if: ${{ github.event_name == 'pull_request' && always() }}
+      env:
+        COVERAGE: ${{ needs.code-coverage.outputs.metric-value }}
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const coverage = process.env.COVERAGE || 'unavailable';
+          const summary = `Metrics
+          Code Coverage: ${coverage}%`;
+      
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: summary
+          });
