@@ -9,6 +9,7 @@ on:
     branches:
     - main
   workflow_dispatch:
+  workflow_call:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
@@ -16,23 +17,9 @@ jobs:
   calculate-code-coverage:
     runs-on: self-hosted
     steps:
-    
-    # checkout the current code
-    - name: Checkout code
-      uses: actions/checkout@v4
 
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
+    - name: Setup Python, venv, & Reqs
+      uses: ./.github/actions/hello-world-composite-action
 
     # Run code coverage
     - name: Calculate code coverage
