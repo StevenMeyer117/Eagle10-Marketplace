@@ -21,18 +21,8 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
+    - name: Setup Python, venv, & Reqs
+      uses: ./.github/actions/setup-python
 
     # Run tests
     - name: Run Pytest
@@ -53,49 +43,9 @@ jobs:
         name: pytest-report-json
         path: report.json
 
-    # Save branch name for metrics record
-    - name: Save Branch Name
-      id: save-branch-name
-      run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
-
-    # Checkout metrics branch
-    - name: Checkout metrics branch
-      uses: actions/checkout@v4
+    - name: Log Metric
+      uses: ./.github/actions/append-metric
       with:
-        ref: metrics
-
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
-        .venv/bin/pip list
-
-    # append output as a record
-    - name: Append Metric Record
-      run: |
-        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Implementation Robustness-Failure-Rate ${{ steps.extract-robustness-failure-rate.outputs.robustness_failure_rate }}
-
-    # upload metrics json artifact
-    - name: Upload JSON Metrics Report
-      uses: actions/upload-artifact@v3
-      with:
-        name: current-metrics-json
-        path: ./metrics/metrics.json
-
-    - name: Commit and push changes
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add .
-        git commit -m "Updated metrics json file" || echo "No changes to commit"
-        git push
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        metric-category: "Implementation"
+        metric-name: "Robustness-Failure-Rate"
+        metric-value: ${{ steps.extract-robustness-failure-rate.outputs.robustness_failure_rate }}
