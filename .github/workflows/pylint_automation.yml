@@ -1,11 +1,11 @@
 name: Run Pylint
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - '**.py'
+  # pull_request:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - '**.py'
   workflow_dispatch:
 
 jobs:

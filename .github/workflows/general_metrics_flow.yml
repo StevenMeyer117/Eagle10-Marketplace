@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   code-coverage:
-    uses: ./.github/workflows/code-coverage.yml
+    uses: ./.github/workflows/code_coverage.yml
 
   comment-on-pr:
     needs: code-coverage
