@@ -1,0 +1,19 @@
+name: 'Setup Python'
+description: 'Sets up venv, python, and requirements'
+runs:
+  using: "composite"
+  steps:
+    # Create a virtual environment
+    - name: Create venv
+      shell: bash
+      run: |
+        python3 -m venv .venv
+        [ -d .venv ] && echo exists!
+        source .venv/bin/activate
+
+    # Install dependencies
+    - name: Install Python dependencies
+      shell: bash
+      run: |
+        .venv/bin/pip install --upgrade pip
+        .venv/bin/pip install -r "requirements.txt"
