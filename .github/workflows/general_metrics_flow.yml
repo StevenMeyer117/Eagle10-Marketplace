@@ -68,10 +68,10 @@ jobs:
 
           const summary = `| Metrics | Value |
           |-|-|
-          | Code Coverage: | ${coverage}% |
-          | Test Pass Rate: | ${test_pass_rate}% |
-          | Cyclomatic Complexity: | ${cyc_complexity} |
-          | Median Response Time: | ${median_response_time}ms |
+          | Code Coverage | ${coverage}% |
+          | Test Pass Rate | ${test_pass_rate}% |
+          | Cyclomatic Complexity | ${cyc_complexity} |
+          | Median Response Time | ${median_response_time}ms |
           | Robustness Failure Rate | ${robustness_failure_rate}% |
           | Pylint Score | ${pylint} |`;
       
