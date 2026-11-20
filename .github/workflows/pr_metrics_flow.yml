@@ -1,15 +1,10 @@
-name: General Metrics Flow
+name: PR Metrics Flow
 
 on:
   pull_request:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      job-name:
-        default: 0
-        type: number
-        required: true
 
 permissions:
   contents: write
@@ -44,7 +39,7 @@ jobs:
     - robustness-failure-rate
     - pylint
     runs-on: self-hosted
-    if: ${{ always() }}
+    if: ${{ github.event_name == 'pull_request' && always() }}
     steps:
     # Comment on PR
     - name: Comment on PR
