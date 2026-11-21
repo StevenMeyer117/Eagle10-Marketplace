@@ -25,6 +25,7 @@
 
         <label for="password">Password:</label>
         <input type="password" id="password" name="password" required>
+        <button type="button" id="password-visibility" aria-controls="password" hidden>Show password</button>
 
         <br>
 
@@ -33,5 +34,16 @@
         <p>Not registered? <a href="/register">Register here</a>
     </form>
 
+    <script>
+        const passwordInput = document.getElementById('password');
+        const visibilityButton = document.getElementById('password-visibility');
+
+        visibilityButton.addEventListener('click', () => {
+            const showPassword = passwordInput.type === 'password';
+            passwordInput.type = showPassword ? 'text' : 'password';
+            visibilityButton.textContent = showPassword ? 'Hide password' : 'Show password';
+        });
+        visibilityButton.hidden = false;
+    </script>
 </body>
 </html>
