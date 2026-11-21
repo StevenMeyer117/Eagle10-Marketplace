@@ -192,8 +192,10 @@ def create_app(test_config=None):
     @app.route('/purchase')
     def purchase():
 
+        buyer_id = get_user_id() if get_is_logged_in() else None
         select_unsold_textbooks = """
-        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost
+        SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost,
+               Textbook.seller_id = ? AS is_own_listing
         FROM Textbook
         LEFT JOIN Purchase
         ON Purchase.textbook_id = Textbook.id
@@ -211,7 +213,7 @@ def create_app(test_config=None):
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
 
-        cursor.execute(select_unsold_textbooks)
+        cursor.execute(select_unsold_textbooks, [buyer_id])
         unsold_textbooks_query_result = cursor.fetchall()
 
         cursor.execute(select_sold_textbooks)
@@ -248,13 +250,12 @@ def create_app(test_config=None):
         except ValueError:
             return "Invalid textbook ID"
 
-        session["textbook_id"] = textbook_id
-
         connection : Connection = db.get_db()
         cursor : Cursor = connection.cursor()
 
         select_textbook_by_id = """
-        SELECT Textbook.id, Textbook.title, Textbook.cost
+        SELECT Textbook.id, Textbook.title, Textbook.cost,
+               Textbook.seller_id = ? AS is_own_listing
         FROM Textbook
         LEFT JOIN Purchase
         ON Purchase.textbook_id = Textbook.id
@@ -262,12 +263,16 @@ def create_app(test_config=None):
         AND Textbook.id = ?;
         """
 
-        cursor.execute(select_textbook_by_id, [textbook_id])
+        cursor.execute(select_textbook_by_id, [get_user_id(), textbook_id])
         current_textbook_query_results = cursor.fetchone()
 
         if current_textbook_query_results is None:
             return "Error in collecting textbook data"
 
+        if current_textbook_query_results["is_own_listing"]:
+            return "You cannot purchase your own textbook", 403
+
+        session["textbook_id"] = textbook_id
         current_textbook = dict(current_textbook_query_results)
 
         return render_template_with_banner(
@@ -304,6 +309,10 @@ def create_app(test_config=None):
         if current_user_id is None:
             return "Invalid User ID"
 
+        textbook_id = session.get("textbook_id")
+        if textbook_id is None:
+            return "Invalid Purchase"
+
         verify_textbook_purchase_query = """
         SELECT DISTINCT Textbook.id, Textbook.title, Textbook.cost, Textbook.seller_id
         FROM Textbook
@@ -313,7 +322,7 @@ def create_app(test_config=None):
         AND Textbook.id = ?;
         """
 
-        cursor.execute(verify_textbook_purchase_query, [session["textbook_id"]])
+        cursor.execute(verify_textbook_purchase_query, [textbook_id])
         verify_textbook_result = cursor.fetchone()
 
         # if book is in purchase table
@@ -323,6 +332,9 @@ def create_app(test_config=None):
         # collect data about textbook
         textbook_cost = verify_textbook_result[2]
         textbook_seller_id = verify_textbook_result[3]
+
+        if user_id == textbook_seller_id:
+            return "You cannot purchase your own textbook", 403
 
         # verify user has enough credits
         get_buyer_credit_amount_query = """
@@ -361,7 +373,7 @@ def create_app(test_config=None):
 
         cursor.execute(add_credits_to_seller_query, [textbook_cost, textbook_seller_id])
 
-        cursor.execute(insert_textbook_into_purchase_table_query, [user_id, session["textbook_id"]])
+        cursor.execute(insert_textbook_into_purchase_table_query, [user_id, textbook_id])
         connection.commit()
 
         return render_template_with_banner(

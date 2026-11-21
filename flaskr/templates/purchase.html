@@ -29,7 +29,7 @@
         {% for textbook in unsold_textbooks %}
         <p>{{ textbook.title }} - <span>${{ textbook.cost }}</span></p>
         <form action="/payment">
-            <button type="submit">Buy this book</button>
+            <button type="submit"{% if textbook.is_own_listing %} disabled{% endif %}>Buy this book</button>
             <input type="hidden" value="{{ textbook.id }}" name="textbook-id">
         </form>
         <hr>
