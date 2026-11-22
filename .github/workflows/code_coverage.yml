@@ -5,34 +5,28 @@ name: Code Coverage Metric
 on:
   schedule:
     - cron: '0 0 * * 0'
-  pull_request:
-    branches:
-    - main
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      metric-value:
+        description: "The value being appended to the metrics json"
+        value: ${{ jobs.calculate-metric.outputs.metric-value}}
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "greet"
-  calculate-code-coverage:
+  calculate-metric:
+    outputs:
+      metric-value: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
     runs-on: self-hosted
     steps:
-    
+
     # checkout the current code
     - name: Checkout code
       uses: actions/checkout@v4
 
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
+    - name: Setup Python, venv, & Reqs
+      uses: ./.github/actions/setup-python
 
     # Run code coverage
     - name: Calculate code coverage
@@ -53,65 +47,9 @@ jobs:
         name: coverage-report-json
         path: cov.json
     
-    # Save branch name for metrics record
-    - name: Save Branch Name
-      id: save-branch-name
-      run: echo "branch_name=${{ github.ref }}" >> "$GITHUB_OUTPUT"
-
-    # Checkout metrics branch
-    - name: Checkout metrics branch
-      uses: actions/checkout@v4
+    - name: Log Metric
+      uses: ./.github/actions/append-metric
       with:
-        ref: metrics
-    
-    # Create a virtual environment
-    - name: Create venv
-      run: |
-        python3 -m venv .venv
-        [ -d .venv ] && echo exists!
-        source .venv/bin/activate
-
-    # Install dependencies
-    - name: Install Python dependencies
-      run: |
-        .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install -r "requirements.txt"
-        .venv/bin/pip list
-
-    # append output as a record
-    - name: Append Metric Record
-      run: |
-        .venv/bin/python ./helper-scripts/append_to_metrics_json.py ${{ steps.save-branch-name.outputs.branch_name }} Testing Code-Coverage ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
-
-    # upload metrics json artifact
-    - name: Upload JSON Metrics Report
-      uses: actions/upload-artifact@v3
-      with:
-        name: current-metrics-json
-        path: ./metrics/metrics.json
-    
-    - name: Commit and push changes
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add .
-        git commit -m "Updated metrics json file" || echo "No changes to commit"
-        git push
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    # Comment on PR
-    - name: Comment on PR
-      if: ${{ github.event_name == 'pull_request' && always() }}
-      continue-on-error: true
-      uses: actions/github-script@v7
-      with:
-        script: |
-          const summary = 'Code Coverage %: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}';
-      
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: summary
-          });
+        metric-category: "Testing"
+        metric-name: "Code-Coverage"
+        metric-value: ${{ steps.extract-code-coverage-percentage.outputs.code_cov }}
