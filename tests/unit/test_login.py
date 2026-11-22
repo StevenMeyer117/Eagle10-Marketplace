@@ -13,6 +13,9 @@ def test_login_page_response(client: FlaskClient):
     assert response.status_code == 200
     assert b'Username:' in response.data
     assert b'Password:' in response.data
+    assert b'<input type="password" id="password" name="password" required>' in response.data
+    assert b'<button type="button" id="password-visibility"' in response.data
+    assert b'>Show password</button>' in response.data
 
 
 def test_successful_login_sets_session_and_redirects(
