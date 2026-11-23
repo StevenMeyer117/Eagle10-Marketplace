@@ -392,44 +392,43 @@ def create_app(test_config=None):
             return render_template_with_banner("sell.html")
 
         # Process the form when the user submits a textbook
-        if request.method == 'POST':
-            seller_id = get_user_id()
+        seller_id = get_user_id()
 
-            if seller_id is None:
-                # reject request
-                return "Invalid user. Please log in."
+        if seller_id is None:
+            # reject request
+            return "Invalid user. Please log in."
 
-            title = request.form.get('title')
-            cost = request.form.get('cost')
+        title = request.form.get('title')
+        cost = request.form.get('cost')
 
-            if title is None or not title.strip():
-                return "Title is required"
+        if title is None or not title.strip():
+            return "Title is required"
 
-            try:
-                cost = float(cost)
-            except (TypeError, ValueError):
-                return "Invalid cost"
+        try:
+            cost = float(cost)
+        except (TypeError, ValueError):
+            return "Invalid cost"
 
-            if not math.isfinite(cost):
-                return "Invalid cost"
+        if not math.isfinite(cost):
+            return "Invalid cost"
 
-            if cost < 0.01:
-                return "Cost must be at least $0.01"
+        if cost < 0.01:
+            return "Cost must be at least $0.01"
 
-            connection: Connection = db.get_db()
+        connection: Connection = db.get_db()
 
-            listing_created = create_listing(
-                connection,
-                seller_id,
-                title,
-                cost,
-            )
+        listing_created = create_listing(
+            connection,
+            seller_id,
+            title,
+            cost,
+        )
 
-            if not listing_created:
-                return "Invalid User ID"
+        if not listing_created:
+            return "Invalid User ID"
 
-            # Show a confirmation page after the listing is successfully added
-            return render_template_with_banner("sell2.html")
+        # Show a confirmation page after the listing is successfully added
+        return render_template_with_banner("sell2.html")
 
     @app.route('/review', methods=['GET'])
     def review():
