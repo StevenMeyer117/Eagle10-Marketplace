@@ -19,6 +19,28 @@ def test_purchase_pages_get_responses(client:FlaskClient, url, expected):
     response : Response = client.get(url, follow_redirects=True)
     assert response.status_code == expected
 
+@pytest.mark.parametrize('buyer_id', [None, 1, '2'])
+def test_purchase_buttons_are_disabled_only_for_own_listings(
+    client, connection, create_user, buyer_id
+):
+    create_user('seller1')
+    create_user('seller2')
+    listings = [('First seller textbook', 20, 1), ('Second seller textbook', 25, 2)]
+    connection.executemany(
+        'INSERT INTO Textbook (title, cost, seller_id) VALUES (?, ?, ?)', listings
+    )
+    connection.commit()
+    if buyer_id is not None:
+        login_using_session(client, user_id=buyer_id)
+
+    response = client.get('/purchase')
+    assert response.status_code == 200
+    page = response.get_data(as_text=True)
+    for title, _, seller_id in listings:
+        listing = page.split(title, 1)[1].split('<hr>', 1)[0]
+        assert 'Buy this book' in listing
+        assert (' disabled>' in listing) == (str(buyer_id) == str(seller_id))
+
 def test_successful_transaction_page_post(client:FlaskClient):
     """
     The successful transaction page should get an OK response when posting with valid data
@@ -39,7 +61,8 @@ def test_payment_page_with_no_textbook_id(client:FlaskClient):
 def test_payment_page_with_valid_textbook_id(
     client:FlaskClient,
     connection:Connection,
-    cursor:Cursor
+    cursor:Cursor,
+    create_user,
     ):
     """
     The payment page should not show Invalid textbook ID
@@ -47,18 +70,35 @@ def test_payment_page_with_valid_textbook_id(
     textbook id is given in the get request
     """
 
+    create_user('seller')
+    create_user('buyer')
     cursor.execute(
         """INSERT INTO Textbook (title, cost, seller_id)
         VALUES ('Cryptography Theory & Practice', 90.00, 1);"""
     )
     connection.commit()
     
-    login_using_session(client)
+    login_using_session(client, user_id=2)
 
     response : Response = client.get('/payment?textbook-id=1')
 
-    assert response.data != b"Textbook ID is required"
-    assert response.data != b"Error in collecting textbook data"
+    assert response.status_code == 200
+    assert b'Submit Transaction' in response.data
+
+def test_payment_page_rejects_the_listing_owner(client, connection, create_user):
+    create_user('seller')
+    connection.execute(
+        "INSERT INTO Textbook (title, cost, seller_id) VALUES ('Own textbook', 20, 1)"
+    )
+    connection.commit()
+    login_using_session(client, user_id='1')
+
+    response = client.get('/payment?textbook-id=1')
+
+    assert response.status_code == 403
+    assert b'You cannot purchase your own textbook' in response.data
+    with client.session_transaction() as session:
+        assert 'textbook_id' not in session
 
 @pytest.mark.parametrize('textbook_id', ['', '1', '50', 'test'])
 def test_payment_page_with_invalid_textbook_id(client:FlaskClient, textbook_id):
@@ -167,6 +207,26 @@ def test_successful_transaction_with_valid_textbook(
     # confirm user 2 has bought textbook 1
     assert purchase[0] == 2 and purchase[1] == 1
 
+def test_self_purchase_leaves_the_listing_for_sale_and_credits_unchanged(
+    client, connection, create_user
+):
+    create_user('seller', credits=100)
+    connection.execute(
+        "INSERT INTO Textbook (title, cost, seller_id) VALUES ('Own textbook', 20, 1)"
+    )
+    connection.commit()
+    login_using_session(client, user_id=1)
+    with client.session_transaction() as session:
+        session['textbook_id'] = 1
+
+    response = client.post('/successful-transaction')
+
+    assert response.status_code == 403
+    assert b'You cannot purchase your own textbook' in response.data
+    assert connection.execute('SELECT COUNT(*) FROM Purchase').fetchone()[0] == 0
+    assert connection.execute('SELECT credits FROM User').fetchone()[0] == 100
+    assert b'Own textbook' in client.get('/purchase').data.split(b'Sold Out!')[0]
+
 def test_successful_transaction_with_bought_textbook(
     client:FlaskClient,
     connection:Connection,
@@ -222,7 +282,6 @@ def test_credit_shall_be_represented_in_decimal_form(
     assert has_credits == True
 
 @pytest.mark.parametrize('cost, seller_id', [
-    [90, 1],
     [90, 2],
     [30, 5],
     [0.5, 2],
@@ -262,14 +321,9 @@ def test_credits_shall_be_removed_from_buyer_on_successful_sale(
     cursor.execute("SELECT credits FROM User;")
     ending_credits = cursor.fetchone()[0]
 
-    if seller_id == 1:
-        # A user buys a book from himself
-        assert ending_credits == starting_credits
-    else:
-        assert ending_credits == round(starting_credits - textbook_cost, 2)
+    assert ending_credits == round(starting_credits - textbook_cost, 2)
 
 @pytest.mark.parametrize('cost, seller_id', [
-    [90, 1],
     [90, 2],
     [30, 5],
     [0.5, 2],
@@ -309,12 +363,7 @@ def test_credits_shall_be_added_to_seller_on_successful_sale(
     cursor.execute("SELECT credits FROM User WHERE User.id = ?;", [seller_id])
     ending_credits = cursor.fetchone()[0]
 
-    buyer_id = 1
-    if buyer_id == seller_id:
-        # A user buys a book from himself
-        assert ending_credits == seller_starting_credits
-    else:
-        assert ending_credits == round(seller_starting_credits + textbook_cost, 2)
+    assert ending_credits == round(seller_starting_credits + textbook_cost, 2)
 
 def test_sale_shall_be_rejected_on_insufficient_funds(
     client:FlaskClient,
