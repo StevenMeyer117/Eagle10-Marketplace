@@ -1,3 +1,13 @@
+## Project History and Attribution
+
+Eagle10 was developed as a collaborative student software engineering project at Indiana University. This repository is a portfolio copy of the original project hosted on Indiana University's GitHub Enterprise platform.
+
+The repository preserves the source code, commit history, and an archive of the original pull requests, including discussions and code reviews. However, it is not a complete reproduction of the original GitHub environment. Some project management records, issue tracking information, and GitHub Actions execution history are not included.
+
+**[View the Original Pull Request Archive](docs/development-history/pull-requests.md)**
+
+The archived pull requests document the team's collaborative development process, including contributions, reviews, testing, and implementation decisions.
+
 # Setup
 
 1. Create a virtual environment using Windows: `python -m venv .venv` or Linux/Mac: `python3 -m venv .venv`
